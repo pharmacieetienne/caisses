@@ -1,9 +1,9 @@
 // Service worker : garde l'appli disponible sans réseau (l'envoi des mouvements, lui, attend le réseau).
-const VERSION = 'caisses-v2';
+const VERSION = 'caisses-v3';
 const FICHIERS = ['./', 'index.html', 'zxing.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== location.origin) return;
   e.respondWith(
     caches.match(r, { ignoreSearch: true }).then((hit) => {
-      const reseau = fetch(r).then((rep) => {
+      const reseau = fetch(r.url, { cache: 'no-cache' }).then((rep) => {
         if (rep && rep.ok) {
           const copie = rep.clone();
           caches.open(VERSION).then((c) => c.put(r, copie));
