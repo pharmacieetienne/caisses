@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#101a17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caisses">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Caisses plombées</title>
+<style>
+:root{
+  --encre:#101a17; --fond:#e8ece9; --carte:#ffffff; --trait:#c3ccc8;
+  --plomb:#66727a; --texte2:#4a5853;
+  --depot:#0e5a4a; --reprise:#a94a08; --alerte:#b3261e; --ok:#1f7a38; --avert:#8a5a00;
+  --serif:ui-serif,"New York",Georgia,"Times New Roman",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--fond);color:var(--encre);
+  display:flex;flex-direction:column;height:100dvh;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;
+}
+input,button{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+
+/* ── haut de page ── */
+#haut{
+  background:var(--encre);color:#e8ece9;flex:none;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+#haut h1{margin:0;font:700 21px/1.1 var(--serif);letter-spacing:.005em}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#e8ece9;color:var(--encre);white-space:nowrap}
+.pill.test{background:#f3c64b}
+.pill.off{background:var(--alerte);color:#fff}
+
+/* ── messages ── */
+#toast{
+  position:fixed;left:12px;right:12px;z-index:60;
+  top:calc(env(safe-area-inset-top) + 58px);
+  background:var(--encre);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600;
+  border-left:6px solid var(--ok);
+}
+#toast.err{border-left-color:#ff8a80;background:#3a1612}
+#toast.info{border-left-color:#9fb3ad}
+#toast small{display:block;font-weight:400;opacity:.85;margin-top:2px}
+
+/* ── vues ── */
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vue{padding:16px 16px 28px;max-width:640px;margin:0 auto}
+h2{font:700 24px/1.15 var(--serif);margin:0 0 4px}
+h3{font:700 17px/1.2 var(--serif);margin:22px 0 8px}
+p{margin:0 0 10px}
+.aide{color:var(--texte2);font-size:14.5px}
+.vide{padding:28px 8px;text-align:center;color:var(--texte2)}
+
+#onglets{
+  flex:none;display:flex;background:var(--carte);border-top:1px solid var(--trait);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+#onglets button{
+  flex:1;min-height:58px;font-size:14px;font-weight:700;color:var(--texte2);
+  border-top:4px solid transparent;position:relative;
+}
+#onglets button[aria-current="page"]{color:var(--encre);border-top-color:var(--encre)}
+#onglets .n{
+  position:absolute;top:6px;right:calc(50% - 34px);min-width:18px;height:18px;border-radius:9px;padding:0 5px;
+  background:var(--alerte);color:#fff;font-size:11px;line-height:18px;text-align:center;
+}
+
+/* ── boutons ── */
+.gros{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:68px;border-radius:14px;padding:12px 18px;font-size:21px;font-weight:800;color:#fff;text-align:left;
+}
+.gros small{display:block;font-size:14px;font-weight:500;opacity:.88;margin-top:1px}
+.gros.depot{background:var(--depot)}
+.gros.reprise{background:var(--reprise)}
+.gros.neutre{background:var(--encre)}
+.gros:disabled{background:#aab5b1;color:#eef1ef}
+.gros.avert{background:var(--avert)}
+.lien{color:var(--encre);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px}
+.secondaire{
+  min-height:48px;padding:0 16px;border-radius:12px;border:2px solid var(--encre);font-weight:700;background:var(--carte)
+}
+.secondaire.plein{background:var(--encre);color:#fff}
+.danger{border-color:var(--alerte);color:var(--alerte)}
+
+/* ── tournée ── */
+.structures{display:grid;gap:10px;margin-top:12px}
+.structure{
+  display:flex;align-items:center;gap:14px;min-height:76px;padding:10px 14px;text-align:left;
+  background:var(--carte);border:2px solid var(--encre);border-radius:14px;font-size:20px;font-weight:700;
+}
+.lettre{
+  width:48px;height:48px;border-radius:10px;display:grid;place-items:center;flex:none;
+  background:var(--c,#444);color:#fff;font:800 26px var(--serif);
+}
+.tete-tournee{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.tete-tournee .nom{font:800 26px/1.1 var(--serif);flex:1}
+.tete-tournee .lettre{width:54px;height:54px}
+.actions{display:grid;gap:12px}
+.chez{margin:18px 0 0}
+.chez .puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.puce{
+  font:800 17px var(--serif);padding:4px 11px;border-radius:8px;background:var(--carte);border:1.5px solid var(--encre)
+}
+.puce.long{border-color:var(--alerte);color:var(--alerte)}
+.bandeau{
+  background:#fff6dc;border:1.5px solid #e0b53d;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14.5px
+}
+
+/* ── opération plein écran ── */
+#op{position:fixed;inset:0;z-index:40;background:var(--fond);display:flex;flex-direction:column}
+.op-haut{
+  flex:none;background:var(--encre);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 10px 16px;
+}
+.op-haut .t{font:800 21px/1.1 var(--serif)}
+.op-haut .s{font-size:14px;opacity:.85}
+.op-haut button{color:#fff;font-weight:700;padding:10px 12px;min-height:44px;border:1.5px solid #6f7f79;border-radius:10px}
+#op-corps{flex:1;min-height:0;display:flex;flex-direction:column}
+
+.viseur{position:relative;flex:1;min-height:0;background:#000;overflow:hidden}
+.viseur video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cadre{
+  position:absolute;left:50%;top:44%;width:80%;height:34%;transform:translate(-50%,-50%);
+  border:3px solid #fff;border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.48);
+}
+.scan-msg{
+  position:absolute;left:12px;right:12px;bottom:12px;background:rgba(16,26,23,.92);color:#fff;border-radius:10px;
+  padding:10px 12px;font-size:15px;text-align:center;
+}
+.scan-msg.err{background:rgba(120,24,16,.95)}
+.pied-scan{flex:none;display:grid;gap:8px;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:var(--fond)}
+.pied-scan .rang{display:flex;gap:8px}
+.pied-scan .rang>*{flex:1}
+
+.manuel{padding:22px 16px;display:flex;flex-direction:column;gap:16px;flex:1}
+.saisie-num{
+  display:flex;align-items:baseline;gap:10px;background:var(--carte);border:2px solid var(--encre);border-radius:14px;padding:10px 16px;
+}
+.saisie-num span{font:800 54px var(--serif)}
+.saisie-num input{
+  width:100%;border:0;outline:0;background:none;font:800 64px var(--serif);min-width:0;
+  -webkit-user-select:text;user-select:text;
+}
+.pave{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:auto}
+.pave button{min-height:62px;border-radius:12px;background:var(--carte);border:1.5px solid var(--trait);font:700 28px var(--serif)}
+.pave button.sp{font:700 16px -apple-system,sans-serif;background:#dfe5e2}
+
+.cais{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 8px}
+.cais-tete{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.num{font:800 78px/0.95 var(--serif);letter-spacing:-.02em}
+.cais-meta{font-weight:700;font-size:17px;line-height:1.25}
+.cais-meta small{display:block;font-weight:500;color:var(--texte2);font-size:14px}
+.manuel-tag{font-size:12px;font-weight:700;background:#dfe5e2;border-radius:6px;padding:1px 6px}
+.alerte{
+  background:#fdeceb;border:2px solid var(--alerte);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px
+}
+.alerte b{color:var(--alerte)}
+.plomb-bloc{display:flex;align-items:center;gap:16px;background:var(--carte);border:1.5px solid var(--trait);border-radius:16px;padding:14px;margin-bottom:12px}
+.sceau{
+  width:136px;height:136px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,#d6dddb,#9ca7a8 46%,#66727a 100%);
+  box-shadow:inset 0 0 0 7px #7d888b,inset 0 0 0 9px rgba(255,255,255,.38),inset 0 0 0 14px rgba(16,26,23,.22);
+  color:#18231f;font:800 27px var(--mono);letter-spacing:.01em;
+  text-shadow:0 1px 0 rgba(255,255,255,.6),0 -1px 0 rgba(0,0,0,.28);
+}
+.plomb-bloc p{margin:0 0 8px;font-weight:700}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.photos.une{grid-template-columns:1fr}
+.slot{
+  position:relative;aspect-ratio:4/3;border-radius:14px;border:2.5px dashed var(--plomb);background:var(--carte);
+  display:grid;place-items:center;overflow:hidden;font-weight:700;color:var(--texte2);text-align:center;padding:6px
+}
+.slot svg{display:block;margin:0 auto 4px}
+.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot.pris{border:2.5px solid var(--ok)}
+.slot .refaire{
+  position:absolute;right:6px;bottom:6px;background:rgba(16,26,23,.85);color:#fff;font-size:13px;padding:3px 9px;border-radius:99px
+}
+.lieux{display:grid;gap:8px;margin:6px 0 12px}
+.lieux button{
+  min-height:56px;border-radius:12px;border:2px solid var(--encre);background:var(--carte);font-weight:700;font-size:18px;
+  display:flex;align-items:center;gap:12px;padding:6px 14px;text-align:left
+}
+.lieux button[aria-pressed="true"]{background:var(--encre);color:#fff}
+.op-pied{
+  flex:none;background:var(--fond);border-top:1px solid var(--trait);
+  padding:10px 16px calc(env(safe-area-inset-bottom) + 10px);display:grid;gap:8px
+}
+.gps{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:28px;text-align:left}
+.gps i{width:10px;height:10px;border-radius:50%;background:#9aa6a1;flex:none}
+.gps.ok i{background:var(--ok)}
+.gps.non i{background:#d98e04}
+.gps.attente i{animation:clignote 1s infinite alternate}
+@keyframes clignote{from{opacity:.25}to{opacity:1}}
+
+/* ── état ── */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:12px 0}
+.tuile{
+  background:var(--carte);border:2px solid var(--encre);border-radius:12px;padding:8px 10px;text-align:left;
+  border-left:8px solid var(--c,#444);
+}
+.tuile .n{font:800 34px/1 var(--serif)}
+.tuile .l{font-size:13.5px;font-weight:600;color:var(--texte2);line-height:1.2}
+.tuile[aria-pressed="true"]{background:var(--encre);color:#fff}
+.tuile[aria-pressed="true"] .l{color:#d2dbd7}
+.ligne-caisse{background:var(--carte);border:1.5px solid var(--trait);border-radius:12px;margin-bottom:8px}
+.ligne-caisse summary{
+  list-style:none;display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:60px;cursor:pointer
+}
+.ligne-caisse summary::-webkit-details-marker{display:none}
+.ligne-caisse .nc{font:800 28px var(--serif);min-width:68px}
+.ligne-caisse .ou{flex:1;line-height:1.25}
+.ligne-caisse .ou b{display:block;font-size:16.5px}
+.ligne-caisse .ou span{font-size:13.5px;color:var(--texte2)}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;background:#fdeceb;color:var(--alerte);white-space:nowrap}
+.badge.long{background:#fff0cc;color:var(--avert)}
+.histo{margin:0;padding:2px 14px 12px;list-style:none;font-size:14px;border-top:1px dashed var(--trait)}
+.histo li{padding:6px 0;border-bottom:1px solid #eef1ef}
+.histo li:last-child{border:0}
+.anom{padding:9px 0;border-bottom:1px solid var(--trait);font-size:14.5px}
+.anom b{font-family:var(--serif);font-size:16px}
+.maj{font-size:13px;color:var(--texte2);margin:6px 0 0}
+
+/* ── envois ── */
+.envoi{background:var(--carte);border:1.5px solid var(--trait);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.envoi .l1{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.envoi .l1 .nc{font-family:var(--serif);font-size:19px}
+.envoi .st{font-size:14px;margin-top:2px}
+.envoi .st.err{color:var(--alerte)}
+.envoi .st.att{color:var(--avert)}
+.envoi .btns{display:flex;gap:8px;margin-top:8px}
+.envoi .btns button{min-height:42px;font-size:15px}
+
+/* ── réglages ── */
+label{display:block;font-weight:700;margin:14px 0 4px}
+.champ{
+  width:100%;min-height:50px;border:2px solid var(--encre);border-radius:12px;padding:8px 12px;background:var(--carte);font-size:17px;
+  -webkit-user-select:text;user-select:text;
+}
+.champ.secret{-webkit-text-security:disc}
+.etat-conn{margin-top:12px;padding:12px;border-radius:12px;background:var(--carte);border:1.5px solid var(--trait)}
+.etat-conn.ok{border-color:var(--ok)}
+.etat-conn.ko{border-color:var(--alerte)}
+.rang2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#r-qr{margin-top:12px}
+.qr-carte{background:#fff;border:2px solid var(--encre);border-radius:14px;padding:14px;text-align:center}
+.qr-carte svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
+.qr-carte p{margin:10px 0 0}
+.cadre.carre{width:66%;height:auto;aspect-ratio:1/1;top:46%}
+@media (min-width:700px){
+  .vue{max-width:780px;padding:24px 24px 36px}
+  .structures{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .op-haut{padding-left:28px;padding-right:24px}
+  .cais,.manuel,.op-pied,.pied-scan{padding-left:max(20px,calc((100% - 840px)/2));padding-right:max(20px,calc((100% - 840px)/2))}
+  .num{font-size:96px}
+  .sceau{width:160px;height:160px;font-size:31px}
+  .gros{min-height:76px}
+  .pave button{min-height:68px}
+}
+@media (min-width:900px) and (orientation:landscape){
+  .cais{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-content:start}
+  .cais>.cais-tete,.cais>.alerte,.cais>.lieux,.cais>.aide,.cais>.photos.une{grid-column:1 / -1}
+  .cais>.plomb-bloc{grid-column:1}
+  .cais>.photos{grid-column:2}
+  .num{font-size:84px}
+}
+@media (prefers-reduced-motion:reduce){.gps.attente i{animation:none}}
+</style>
+</head>
+<body>
+
+<header id="haut">
+  <h1>Caisses plombées</h1>
+  <div class="pills">
+    <span class="pill test" id="p-test" hidden>Mode test</span>
+    <span class="pill off" id="p-off" hidden>Hors ligne</span>
+  </div>
+</header>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<main>
+  <section id="v-tournee" class="vue"></section>
+  <section id="v-etat" class="vue" hidden></section>
+  <section id="v-envois" class="vue" hidden></section>
+  <section id="v-reglages" class="vue" hidden></section>
+</main>
+
+<nav id="onglets" aria-label="Sections">
+  <button data-act="vue" data-vue="tournee" aria-current="page">Tournée</button>
+  <button data-act="vue" data-vue="etat">Caisses</button>
+  <button data-act="vue" data-vue="envois">Envois<span class="n" id="n-envois" hidden>0</span></button>
+  <button data-act="vue" data-vue="reglages">Réglages</button>
+</nav>
+
+<section id="op" hidden aria-modal="true" role="dialog" aria-labelledby="op-titre">
+  <div class="op-haut">
+    <div><div class="t" id="op-titre"></div><div class="s" id="op-sous"></div></div>
+    <button data-act="annuler">Annuler</button>
+  </div>
+  <div id="op-corps"></div>
+</section>
+
+<input type="file" id="fichier-photo" accept="image/*" capture="environment" hidden>
+<input type="file" id="fichier-scan" accept="image/*" capture="environment" hidden>
+
+<script src="zxing.min.js"></script>
+<script>
+'use strict';
+/* ═════════════ Outils ═════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('cp.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('cp.' + k, JSON.stringify(v)); } catch (e) { /* stockage plein ou bloqué */ } }
+};
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const COULEURS = ['#b4550d', '#1d4f91', '#0e5a4a', '#7a3b8c', '#8a2f45'];
+const OPS = { DEPOT: 'Dépôt', REPRISE: 'Reprise', CORRECTION: 'Correction' };
+const ICONE_PHOTO = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
+
+function fmtDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})$/.exec(s || '');
+  return m ? m[3] + '/' + m[2] + ' ' + m[4] : (s || '');
+}
+function fmtTs(ts) {
+  const d = new Date(ts), p = (n) => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function fmtJours(j) {
+  if (j < 1) return "aujourd'hui";
+  const n = Math.floor(j);
+  return 'depuis ' + n + (n > 1 ? ' jours' : ' jour');
+}
+
+/* ═════════════ État de l'appli ═════════════ */
+const S = {
+  vue: 'tournee', op: null, file: [], pos: null, gpsId: null, gpsMsg: '', envoi: false,
+  filtre: null, idbKo: false, scan: null, jetonScan: 0, dernierScan: { t: '', at: 0 }
+};
+const cfg = () => store.get('cfg', { url: '', code: '' });
+const pharmacie = () => (store.get('etat', null) || store.get('meta', null) || {}).pharmacie || 'Pharmacie';
+const structures = () => store.get('structures', []);
+const couleurDe = (nom) => {
+  const L = structures(); const i = L.findIndex((s) => s.nom === nom);
+  return i < 0 ? '#444' : (L[i].couleur || COULEURS[i % COULEURS.length]);
+};
+const lettreDe = (nom) => { const s = structures().find((x) => x.nom === nom); return s ? s.lettre : (nom || '?')[0]; };
+
+/* ═════════════ File d'attente (IndexedDB) ═════════════ */
+const IDB = {
+  db: null,
+  open() {
+    return new Promise((ok, ko) => {
+      if (!window.indexedDB) return ko(new Error('pas de IndexedDB'));
+      const r = indexedDB.open('caisses', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('file', { keyPath: 'id' });
+      r.onsuccess = () => { this.db = r.result; ok(); };
+      r.onerror = () => ko(r.error);
+    });
+  },
+  tx(mode, fn) {
+    return new Promise((ok, ko) => {
+      const t = this.db.transaction('file', mode); const rq = fn(t.objectStore('file'));
+      t.oncomplete = () => ok(rq && rq.result); t.onerror = () => ko(t.error); t.onabort = () => ko(t.error);
+    });
+  },
+  all() { return this.tx('readonly', (s) => s.getAll()); },
+  put(v) { return this.tx('readwrite', (s) => s.put(v)); },
+  del(k) { return this.tx('readwrite', (s) => s.delete(k)); }
+};
+async function fileAjouter(it) { S.file.push(it); if (!S.idbKo) await IDB.put(it).catch(() => { S.idbKo = true; }); }
+async function fileMaj(it) { if (!S.idbKo) await IDB.put(it).catch(() => { S.idbKo = true; }); }
+async function fileRetirer(id) { S.file = S.file.filter((x) => x.id !== id); if (!S.idbKo) await IDB.del(id).catch(() => { S.idbKo = true; }); }
+
+/* ═════════════ Appels au serveur ═════════════ */
+async function appel(action, extra, delaiMs) {
+  const c = cfg();
+  if (!c.url || !c.code) return { ok: false, config: true, erreur: "Réglages incomplets : renseigne l'adresse du serveur et le code secret." };
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), delaiMs || 90000);
+  try {
+    const r = await fetch(c.url, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({}, extra || {}, { action, code: c.code })), signal: ctrl.signal, redirect: 'follow'
+    });
+    const txt = await r.text();
+    try { return JSON.parse(txt); }
+    catch (e) { return { ok: false, reseau: true, erreur: "Réponse inattendue du serveur. Vérifie que le déploiement est réglé sur « Tout le monde »." }; }
+  } catch (e) {
+    return { ok: false, reseau: true, erreur: e.name === 'AbortError' ? 'Le serveur met trop de temps à répondre.' : 'Pas de connexion au serveur.' };
+  } finally { clearTimeout(t); }
+}
+
+async function connecter() {
+  const r = await appel('ping', {}, 30000);
+  if (r.ok) {
+    store.set('meta', { test: !!r.test, pharmacie: r.pharmacie || 'Pharmacie' });
+    if (r.structures) store.set('structures', r.structures);
+  }
+  majPills();
+  return r;
+}
+let majEtatEnCours = null;
+function rafraichirEtat() {
+  if (!majEtatEnCours) majEtatEnCours = lireEtatServeur().then((r) => { majEtatEnCours = null; return r; }, (e) => { majEtatEnCours = null; throw e; });
+  return majEtatEnCours;
+}
+async function lireEtatServeur() {
+  const r = await appel('etat', {}, 40000);
+  if (r.ok) {
+    store.set('etat', r); store.set('structures', r.structures || structures());
+    store.set('meta', { test: !!r.test, pharmacie: r.pharmacie || 'Pharmacie' });
+    store.set('etatLe', Date.now());
+    majPills();
+    if (S.vue === 'etat') rendreEtat();
+    if (S.vue === 'tournee' && !S.op) rendreTournee();
+    if (S.op && S.op.step === 'caisse') majAlerte();
+  }
+  return r;
+}
+
+/* ═════════════ Envoi des mouvements ═════════════ */
+const MAX_AUTO_MAIL = 3;
+function payload(it) {
+  return { id: it.id, op: it.op, structure: it.structure, numero: it.numero, plomb: it.plomb, saisie: it.saisie, lat: it.lat, lon: it.lon, ts: it.ts, photos: it.photos, appareil: it.appareil || '' };
+}
+function aEnvoyer(it) {
+  if (it.statut === 'refuse') return false;
+  if (it.statut === 'mailko' && (it.tentatives || 0) >= MAX_AUTO_MAIL) return false;
+  return true;
+}
+async function traiterFile() {
+  if (S.envoi) return;
+  S.envoi = true; majBadges();
+  let reussi = false;
+  try {
+    const liste = S.file.filter(aEnvoyer).sort((a, b) => a.ts - b.ts);
+    for (const it of liste) {
+      const avant = it.statut;
+      it.statut = avant === 'mailko' ? 'mailko' : 'envoi'; majBadges();
+      const r = await appel('mouvement', payload(it));
+      it.tentatives = (it.tentatives || 0) + 1;
+      if (r.config || r.reseau || (r.ok === false && !r.definitif)) {
+        it.statut = avant === 'mailko' ? 'mailko' : 'attente'; it.erreur = r.erreur || 'Erreur du serveur.';
+        await fileMaj(it); notifier(it, r); break;
+      }
+      if (r.ok === false) { it.statut = 'refuse'; it.erreur = r.erreur || 'Refusé par le serveur.'; await fileMaj(it); notifier(it, r); continue; }
+      if (r.mailOk === false) { it.statut = 'mailko'; it.erreur = r.erreur || 'Le mail n\'est pas parti.'; await fileMaj(it); notifier(it, r); continue; }
+      historiser(it, r); reussi = true;
+      await fileRetirer(it.id); notifier(it, r);
+    }
+  } finally {
+    S.envoi = false; majBadges();
+    if (S.vue === 'envois') rendreEnvois();
+    if (reussi && cfg().url) rafraichirEtat();
+  }
+}
+function historiser(it, r) {
+  const h = store.get('hist', []);
+  h.unshift({ ts: it.ts, op: it.op, structure: it.structure, numero: it.numero, mail: r.mail || '', plomb: it.plomb });
+  store.set('hist', h.slice(0, 30));
+}
+function notifier(it, r) {
+  const nom = 'N' + it.numero + ' · ' + OPS[it.op].toLowerCase();
+  const e = it.op === 'DEPOT' ? '' : 'e';   // dépôt enregistré, reprise enregistrée
+  if (r.config) return toast('Réglages à compléter', 'err', r.erreur);
+  if (r.reseau || (r.ok === false && !r.definitif)) return toast(nom + ' en attente', 'info', (r.erreur || '') + ' Il partira dès que possible.');
+  if (r.ok === false) return toast(nom + ' refusé' + e, 'err', r.erreur);
+  const av = (r.avertissements || []).join(' ');
+  if (r.mailOk === false) return toast(nom + ' enregistré' + e + ', mail non parti', 'err', r.erreur + (it.tentatives < MAX_AUTO_MAIL ? ' Nouvel essai automatique.' : ''));
+  const mail = it.op === 'CORRECTION' ? '' : (r.mail === 'TEST' ? ' · mail de test envoyé' : ' · mail envoyé');
+  toast(nom + ' enregistré' + e + mail, av ? 'err' : 'ok', av);
+}
+
+/* ═════════════ Messages ═════════════ */
+let toastT = 0, toastAttente = null;
+function toast(titre, genre, detail) {
+  // Pendant une opération, un message de réussite ne doit pas masquer le numéro de la caisse : il attend la fermeture.
+  if (S.op && genre !== 'err') { toastAttente = [titre, genre, detail]; return; }
+  toastAttente = null;
+  const t = $('#toast'); t.className = genre || 'ok';
+  t.innerHTML = esc(titre) + (detail ? '<small>' + esc(detail) + '</small>' : '');
+  t.hidden = false; clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; }, genre === 'err' ? 10000 : 5000);
+}
+$('#toast').addEventListener('click', () => { $('#toast').hidden = true; });
+
+function majPills() {
+  const m = store.get('meta', null);
+  $('#p-test').hidden = !(m && m.test);
+  $('#p-off').hidden = navigator.onLine !== false;
+}
+function majBadges() {
+  const n = S.file.length;
+  const b = $('#n-envois'); b.hidden = n === 0; b.textContent = n;
+}
+
+/* ═════════════ Navigation ═════════════ */
+function allerVue(v) {
+  S.vue = v;
+  document.querySelectorAll('.vue').forEach((s) => { s.hidden = s.id !== 'v-' + v; });
+  document.querySelectorAll('#onglets button').forEach((b) => { if (b.dataset.vue === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('main').scrollTop = 0;
+  ({ tournee: rendreTournee, etat: rendreEtat, envois: rendreEnvois, reglages: rendreReglages })[v]();
+  if (v === 'etat' && cfg().url) rafraichirEtat();
+}
+
+/* ═════════════ Tournée ═════════════ */
+function typeAppareil() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPod/.test(ua)) return 'iPhone';
+  // Depuis iPadOS 13, Safari sur iPad se présente comme un Mac : on le reconnaît à son écran tactile.
+  if (/iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+  return 'Appareil';
+}
+const nomAppareil = () => (cfg().appareil || '').trim() || typeAppareil();
+function estIOSNavigateur() {
+  return typeAppareil() !== 'Appareil' && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+}
+const urlValide = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(u || '') || /^http:\/\/localhost[:/]/.test(u || '');
+function rendreTournee() {
+  const v = $('#v-tournee'); const L = structures(); const c = cfg();
+  if (!c.url || !c.code) {
+    v.innerHTML = '<h2>Bienvenue</h2><p class="aide">Pour commencer, indique l\'adresse du serveur et le code secret dans les réglages. Une seule fois suffit.</p>' +
+      '<button class="gros neutre" data-act="vue" data-vue="reglages">Ouvrir les réglages</button>';
+    return;
+  }
+  let sel = store.get('tour', '');
+  if (sel && !L.some((s) => s.nom === sel)) sel = '';
+  let h = '';
+  if (estIOSNavigateur()) {
+    h += '<div class="bandeau"><b>Installe l\'appli sur ton écran d\'accueil.</b> Dans Safari : touche le bouton Partager (le carré avec une flèche), puis « Sur l\'écran d\'accueil ». Ouvre-la ensuite depuis son icône et fais les réglages depuis l\'icône.</div>';
+  }
+  if (!L.length) {
+    v.innerHTML = h + '<h2>Aucune structure</h2><p class="aide">Le serveur n\'a pas encore envoyé la liste des structures. Vérifie la connexion dans les réglages.</p>' +
+      '<button class="gros neutre" data-act="vue" data-vue="reglages">Ouvrir les réglages</button>';
+    return;
+  }
+  if (!sel) {
+    h += '<h2>Où es-tu ?</h2><p class="aide">Choisis la structure : elle reste sélectionnée pendant toute la tournée.</p><div class="structures">';
+    L.forEach((s, i) => {
+      h += '<button class="structure" data-act="structure" data-nom="' + esc(s.nom) + '" style="--c:' + esc(s.couleur || COULEURS[i % COULEURS.length]) + '">' +
+        '<span class="lettre">' + esc(s.lettre) + '</span><span>' + esc(s.nom) + '</span></button>';
+    });
+    h += '</div>';
+  } else {
+    h += '<div class="tete-tournee"><span class="lettre" style="--c:' + esc(couleurDe(sel)) + '">' + esc(lettreDe(sel)) + '</span>' +
+      '<div class="nom">' + esc(sel) + '</div><button class="secondaire" data-act="changer">Changer</button></div>';
+    h += '<div class="actions">' +
+      '<button class="gros depot" data-act="debut" data-op="DEPOT"><span>Dépôt<small>Scan, code de plomb, 2 photos</small></span></button>' +
+      '<button class="gros reprise" data-act="debut" data-op="REPRISE"><span>Reprise<small>Scan, 1 photo</small></span></button></div>';
+    const e = store.get('etat', null);
+    if (e && e.caisses) {
+      const ici = e.caisses.filter((c) => c.lieu === sel);
+      h += '<div class="chez"><b>Notées chez ' + esc(sel) + '</b>';
+      h += ici.length ? '<div class="puces">' + ici.map((c) => '<span class="puce' + (c.sejourLong ? ' long' : '') + '">N' + c.caisse + '</span>').join('') + '</div>'
+        : '<div class="aide">Aucune caisse.</div>';
+      h += '</div>';
+    }
+    h += '<p style="margin-top:20px"><button class="lien" data-act="debut" data-op="CORRECTION">Corriger la position d\'une caisse</button></p>';
+  }
+  v.innerHTML = h;
+}
+
+/* ═════════════ Lecture d'un code, contrôles ═════════════ */
+function lireNumero(t) {
+  t = String(t == null ? '' : t).trim();
+  const m = /Caisse\s*N?\s*°?\s*(\d{1,3})(?!\d)/i.exec(t);
+  if (m) return parseInt(m[1], 10);
+  if (/^\d{1,3}$/.test(t)) return parseInt(t, 10);
+  return null;
+}
+function lieuProbable(n) {
+  const loc = S.file.filter((x) => x.numero === n && x.statut !== 'refuse').sort((a, b) => b.ts - a.ts)[0];
+  if (loc) return { lieu: loc.op === 'REPRISE' ? pharmacie() : loc.structure, local: true };
+  const e = store.get('etat', null);
+  if (!e || !e.caisses) return null;
+  const c = e.caisses.find((x) => x.caisse === n);
+  return c ? { lieu: c.lieu, depuis: c.depuis } : { inconnue: true };
+}
+function controles(op, n, structure) {
+  const p = lieuProbable(n); const out = [];
+  if (!p || !store.get('etat', null)) return out;
+  const PH = pharmacie();
+  if (op === 'DEPOT' && !p.inconnue && p.lieu !== PH) {
+    out.push('La caisse N' + n + ' est notée chez ' + p.lieu + (p.depuis ? ' depuis le ' + fmtDate(p.depuis) : '') + '. Une reprise a peut-être été oubliée.');
+  }
+  if (op === 'REPRISE') {
+    if (p.inconnue) out.push('Aucun dépôt connu pour la caisse N' + n + '.');
+    else if (p.lieu === PH) out.push('La caisse N' + n + ' est déjà notée à la pharmacie.');
+    else if (p.lieu !== structure) out.push('La caisse N' + n + ' est notée chez ' + p.lieu + ', pas chez ' + structure + '.');
+  }
+  return out;
+}
+const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
+function plombsUtilises() {
+  const set = new Set(); const e = store.get('etat', null);
+  ((e && e.plombs) || []).forEach((p) => set.add(String(p).toLowerCase()));
+  S.file.forEach((x) => { if (x.plomb) set.add(String(x.plomb).toLowerCase()); });
+  return set;
+}
+function genPlomb() {
+  const used = plombsUtilises();
+  for (;;) {
+    const b = new Uint8Array(3); crypto.getRandomValues(b);
+    const c = Array.from(b, (x) => ALPHA[x % ALPHA.length]).join('-');
+    if (!used.has(c)) return c;
+  }
+}
+
+/* ═════════════ Opération (plein écran) ═════════════ */
+function debutOp(type) {
+  const tt = $('#toast'); if (!tt.classList.contains('err')) tt.hidden = true;   // un message de réussite ne doit pas masquer l'écran suivant
+  if (type === 'CONFIG') {
+    S.op = { type, step: 'scan', photos: [], envoi: false };
+    $('#op-titre').textContent = 'Configurer cet appareil';
+    $('#op-sous').textContent = 'Scanne le code affiché sur ton premier appareil';
+    $('#op').hidden = false; etapeScan(); return;
+  }
+  const lieu = store.get('tour', '');
+  if (type !== 'CORRECTION' && !lieu) return;
+  S.op = { type, structure: lieu, numero: null, saisie: 'S', plomb: '', photos: [], lieuCorr: '', step: 'scan', envoi: false };
+  $('#op-titre').textContent = type === 'CORRECTION' ? 'Corriger une caisse' : OPS[type] + ' · ' + lieu;
+  $('#op-sous').textContent = 'Lis le code de la caisse';
+  $('#op').hidden = false;
+  demarrerGps();
+  // Les autres appareils ont pu bouger des caisses depuis la dernière mise à jour : on relit l'état.
+  if (cfg().url) rafraichirEtat();
+  etapeScan();
+}
+function fermerOp() {
+  arreterScan(); arreterGps(); S.op = null; $('#op').hidden = true; $('#op-corps').innerHTML = '';
+  if (toastAttente) { const t = toastAttente; toastAttente = null; toast(t[0], t[1], t[2]); }
+}
+
+/* — scan — */
+function etapeScan() {
+  S.op.step = 'scan'; S.op.numero = null;
+  if (S.op.type !== 'CONFIG') $('#op-sous').textContent = 'Lis le code de la caisse';
+  const config = S.op.type === 'CONFIG';
+  $('#op-corps').innerHTML =
+    '<div class="viseur"><video id="video" playsinline muted autoplay></video><div class="cadre' + (config ? ' carre' : '') + '"></div>' +
+    '<div class="scan-msg" id="scan-msg">Place le code dans le cadre.</div></div>' +
+    (config ? '<div class="pied-scan"><p class="aide" style="margin:0;text-align:center">Sur le premier appareil : Réglages, puis « Afficher mon code de configuration ».</p></div>' :
+      '<div class="pied-scan"><button class="gros neutre" data-act="manuel" style="min-height:58px;font-size:19px">Saisir le numéro à la main</button>' +
+      '<div class="rang"><button class="lien" data-act="scan-photo">Lire depuis une photo</button></div></div>');
+  demarrerScan();
+}
+function scanMsg(t, err) { const m = $('#scan-msg'); if (m) { m.textContent = t; m.className = 'scan-msg' + (err ? ' err' : ''); } }
+const FORMATS_CODES = () => {
+  const B = ZXing.BarcodeFormat;
+  return [B.QR_CODE, B.CODE_128, B.CODE_39, B.CODE_93, B.EAN_13, B.EAN_8, B.ITF, B.DATA_MATRIX, B.PDF_417, B.CODABAR];
+};
+// Lecture en continu : une image de la caméra toutes les ~120 ms, décodée par ZXing.
+async function demarrerScan() {
+  arreterScan();
+  const jeton = ++S.jetonScan;
+  if (!window.ZXing) return scanMsg('Lecteur de codes indisponible. Saisis le numéro à la main.', true);
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return scanMsg('Caméra indisponible sur cet appareil. Saisis le numéro à la main.', true);
+  let flux;
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (e) {
+    const refus = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+    return scanMsg(refus ? 'Caméra refusée. Autorise-la dans les réglages de l\'iPhone, ou saisis le numéro à la main.' : 'Impossible de lancer la caméra. Saisis le numéro à la main.', true);
+  }
+  const video = $('#video');
+  if (jeton !== S.jetonScan || !video) { flux.getTracks().forEach((t) => t.stop()); return; }
+  video.srcObject = flux; video.muted = true; video.setAttribute('playsinline', '');
+  try { await video.play(); } catch (e) { /* lecture automatique déjà en cours */ }
+  const hints = new Map();
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, FORMATS_CODES());
+  hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+  const lecteur = new ZXing.MultiFormatReader();
+  const cv = document.createElement('canvas');
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const scan = { flux, actif: true, t: 0, max: 1280 };
+  S.scan = scan;
+  const boucle = () => {
+    if (!scan.actif) return;
+    if (video.videoWidth > 0 && video.readyState >= 2) {
+      const k = Math.min(1, scan.max / Math.max(video.videoWidth, video.videoHeight));
+      const t0 = performance.now();
+      cv.width = Math.round(video.videoWidth * k); cv.height = Math.round(video.videoHeight * k);
+      ctx.drawImage(video, 0, 0, cv.width, cv.height);
+      try {
+        const bm = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+        const res = lecteur.decode(bm, hints);
+        if (res) { surScan(res.getText()); if (!scan.actif) return; }
+      } catch (e) { /* aucun code lisible sur cette image */ }
+      // Appareil lent (iPad Air 2) : on réduit la taille analysée pour garder une lecture fluide.
+      if (performance.now() - t0 > 260 && scan.max > 800) scan.max = 800;
+    }
+    scan.t = setTimeout(boucle, 120);
+  };
+  boucle();
+}
+function arreterScan() {
+  S.jetonScan++;
+  if (S.scan) {
+    S.scan.actif = false; clearTimeout(S.scan.t);
+    S.scan.flux.getTracks().forEach((t) => t.stop()); S.scan = null;
+  }
+  const v = $('#video'); if (v) v.srcObject = null;
+}
+function surScan(texte) {
+  if (!S.op || S.op.step !== 'scan') return;
+  if (S.op.type === 'CONFIG') return configLue(texte);
+  const n = lireNumero(texte);
+  if (n === null) {
+    const now = Date.now();
+    if (S.dernierScan.t === texte && now - S.dernierScan.at < 3000) return;
+    S.dernierScan = { t: texte, at: now };
+    return scanMsg('Code non reconnu : ' + String(texte).slice(0, 24) + '. Vise le code de la caisse.', true);
+  }
+  if (navigator.vibrate) navigator.vibrate(40);
+  arreterScan(); S.op.numero = n; S.op.saisie = 'S'; etapeCaisse();
+}
+async function configLue(texte) {
+  let j = null; try { j = JSON.parse(texte); } catch (e) { /* ce n'est pas notre code */ }
+  if (!j || j.t !== 'caisses-config' || !urlValide(j.u) || !j.c) {
+    const now = Date.now();
+    if (S.dernierScan.t === texte && now - S.dernierScan.at < 3000) return;
+    S.dernierScan = { t: texte, at: now };
+    return scanMsg('Ce code n\'est pas un code de configuration.', true);
+  }
+  arreterScan();
+  store.set('cfg', { url: j.u, code: j.c, appareil: cfg().appareil || '' });
+  fermerOp();
+  toast('Configuration reçue', 'info', 'Test de la connexion…');
+  const r = await connecter();
+  if (r.ok) {
+    toast('Appareil configuré', 'ok', r.test ? 'Serveur en mode test : les mails ne partent qu\'à toi.' : 'Serveur en mode production.');
+    rafraichirEtat(); traiterFile();
+  } else toast('Connexion impossible', 'err', r.erreur);
+  allerVue('reglages');
+}
+async function scanDepuisPhoto(file) {
+  if (!file || !window.ZXing) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, FORMATS_CODES());
+    const r = await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(url);
+    const n = lireNumero(r.getText());
+    if (n === null) return scanMsg('Code non reconnu sur la photo. Réessaie ou saisis le numéro.', true);
+    arreterScan(); S.op.numero = n; S.op.saisie = 'S'; etapeCaisse();
+  } catch (e) { scanMsg('Aucun code lisible sur la photo. Réessaie ou saisis le numéro.', true); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* — saisie manuelle — */
+function etapeManuel() {
+  arreterScan(); S.op.step = 'manuel';
+  $('#op-sous').textContent = 'Numéro de la caisse';
+  $('#op-corps').innerHTML =
+    '<div class="manuel"><div class="saisie-num"><span>N</span><input id="num" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="13" aria-label="Numéro de la caisse"></div>' +
+    '<p class="aide" id="num-aide">Tape le numéro inscrit après le N sur l\'étiquette.</p>' +
+    '<div class="pave">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => '<button data-act="touche" data-k="' + d + '">' + d + '</button>').join('') +
+    '<button class="sp" data-act="touche" data-k="eff">Effacer</button><button data-act="touche" data-k="0">0</button><button class="sp" data-act="scan">Scanner</button></div>' +
+    '<button class="gros neutre" id="num-ok" data-act="valider-num" disabled>Continuer</button></div>';
+  const inp = $('#num');
+  inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); majManuel(); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') validerNum(); });
+  inp.setAttribute('readonly', 'readonly'); // le pavé de l'appli suffit : évite le clavier de l'iPhone
+}
+function majManuel() {
+  const v = parseInt($('#num').value, 10); const ok = v > 0 && v < 1000;
+  $('#num-ok').disabled = !ok;
+  $('#num-ok').innerHTML = ok ? 'Continuer avec la caisse N' + v : 'Continuer';
+}
+function validerNum() {
+  const v = parseInt($('#num').value, 10);
+  if (!(v > 0 && v < 1000)) return;
+  S.op.numero = v; S.op.saisie = 'M'; etapeCaisse();
+}
+
+/* — caisse lue : photos, plomb, envoi — */
+function etapeCaisse() {
+  const o = S.op; o.step = 'caisse'; o.photos = [];
+  const n = o.numero;
+  if (o.type === 'DEPOT') o.plomb = genPlomb();
+  $('#op-sous').textContent = o.type === 'CORRECTION' ? 'Choisis où se trouve la caisse' : (o.type === 'DEPOT' ? 'Note le plomb, prends 2 photos' : 'Prends 1 photo');
+  const alertes = controles(o.type, n, o.structure);
+  const nbPhotos = o.type === 'DEPOT' ? 2 : (o.type === 'REPRISE' ? 1 : 0);
+  let h = '<div class="cais"><div class="cais-tete"><div class="num">N' + n + '</div><div class="cais-meta">' +
+    (o.type === 'CORRECTION' ? 'Correction de position' : OPS[o.type] + ' chez ' + esc(o.structure)) +
+    '<small>' + (o.saisie === 'M' ? '<span class="manuel-tag">saisie manuelle</span> ' : '') +
+    '<button class="lien" style="padding:0;min-height:0;font-size:14px" data-act="autre-caisse">Ce n\'est pas la bonne caisse</button></small></div></div>';
+  if (alertes.length) h += '<div class="alerte"><b>À vérifier.</b> ' + alertes.map(esc).join(' ') + '</div>';
+  if (o.type === 'DEPOT') {
+    h += '<div class="plomb-bloc"><div class="sceau" id="sceau">' + esc(o.plomb) + '</div><div><p>Code du plomb à noter</p>' +
+      '<button class="secondaire" data-act="autre-code">Autre code</button></div></div>';
+  }
+  if (o.type === 'CORRECTION') {
+    const lieux = [pharmacie()].concat(structures().map((s) => s.nom));
+    h += '<p class="aide">La correction met à jour le registre. Aucun mail n\'est envoyé.</p><div class="lieux" id="lieux">' +
+      lieux.map((l) => '<button data-act="lieu" data-l="' + esc(l) + '" aria-pressed="false">' + esc(l) + '</button>').join('') + '</div>';
+  } else {
+    h += '<div class="photos' + (nbPhotos === 1 ? ' une' : '') + '" id="photos">' + Array.from({ length: nbPhotos }, (_, i) => slotHtml(i, null)).join('') + '</div>';
+  }
+  h += '</div><div class="op-pied"><button class="gps attente" id="gps" data-act="gps"><i></i><span>Position en cours…</span></button>' +
+    '<button class="gros ' + (o.type === 'REPRISE' ? 'reprise' : (o.type === 'DEPOT' ? 'depot' : 'neutre')) + '" id="envoyer" data-act="envoyer" disabled>Envoyer</button></div>';
+  $('#op-corps').innerHTML = h;
+  majGps(); majEnvoyer();
+}
+// L'état peut arriver après l'affichage de la caisse (réseau lent) : on recalcule alors l'alerte.
+function majAlerte() {
+  const o = S.op; const zone = $('.cais'); if (!o || !zone || o.step !== 'caisse') return;
+  const ancienne = zone.querySelector('.alerte'); if (ancienne) ancienne.remove();
+  const al = controles(o.type, o.numero, o.structure);
+  if (al.length) zone.querySelector('.cais-tete').insertAdjacentHTML('afterend', '<div class="alerte"><b>À vérifier.</b> ' + al.map(esc).join(' ') + '</div>');
+  majEnvoyer();
+}
+function slotHtml(i, p) {
+  return '<button class="slot' + (p ? ' pris' : '') + '" data-act="photo" data-i="' + i + '" aria-label="Photo ' + (i + 1) + '">' +
+    (p ? '<img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><span class="refaire">Refaire</span>' : ICONE_PHOTO + 'Photo ' + (i + 1)) + '</button>';
+}
+function majPhotos() {
+  const c = $('#photos'); if (!c) return;
+  const n = S.op.type === 'DEPOT' ? 2 : 1;
+  c.innerHTML = Array.from({ length: n }, (_, i) => slotHtml(i, S.op.photos[i] || null)).join('');
+  majEnvoyer();
+}
+function majEnvoyer() {
+  const o = S.op; const b = $('#envoyer'); if (!o || !b || o.step !== 'caisse') return;
+  const nb = o.type === 'DEPOT' ? 2 : (o.type === 'REPRISE' ? 1 : 0);
+  const prets = o.type === 'CORRECTION' ? !!o.lieuCorr : (o.photos.filter(Boolean).length >= nb);
+  b.disabled = !prets || o.envoi;
+  const alertes = controles(o.type, o.numero, o.structure).length > 0 && o.type !== 'CORRECTION';
+  b.classList.toggle('avert', alertes);
+  b.textContent = o.envoi ? 'Envoi…' : (o.type === 'CORRECTION' ? 'Enregistrer la correction' : (alertes ? 'Envoyer quand même' : 'Envoyer'));
+  if (!prets && !o.envoi) {
+    b.textContent = o.type === 'CORRECTION' ? 'Choisis un lieu' : 'Prends ' + (nb - o.photos.filter(Boolean).length > 1 ? 'les photos' : 'la photo');
+  }
+}
+async function reduire(file, max, q) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) {
+    bmp = await new Promise((ok, ko) => { const im = new Image(); const u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = ko; im.src = u; });
+  }
+  const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
+  const k = Math.min(1, max / Math.max(w0, h0)); const w = Math.round(w0 * k), h = Math.round(h0 * k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  if (bmp.close) bmp.close();
+  const url = cv.toDataURL('image/jpeg', q);
+  return { url, b64: url.split(',')[1], w, h };
+}
+async function photoPrise(file) {
+  if (!file || !S.op) return;
+  const i = S.op.slot || 0;
+  try { S.op.photos[i] = await reduire(file, 1024, 0.82); majPhotos(); }
+  catch (e) { toast('Photo illisible', 'err', 'Reprends la photo.'); }
+}
+
+/* — position — */
+function demarrerGps() {
+  arreterGps(); S.gpsMsg = '';
+  if (!navigator.geolocation) { S.gpsMsg = 'Position indisponible sur cet appareil.'; majGps(); return; }
+  S.gpsId = navigator.geolocation.watchPosition(
+    (p) => { S.pos = { lat: p.coords.latitude, lon: p.coords.longitude, prec: p.coords.accuracy, at: Date.now() }; S.gpsMsg = ''; majGps(); },
+    (e) => {
+      S.gpsMsg = e.code === 1 ? 'Position refusée : autorise la localisation pour cette appli dans les réglages de l\'iPhone.' :
+        'Position introuvable pour l\'instant.';
+      majGps();
+    }, { enableHighAccuracy: true, maximumAge: 20000, timeout: 25000 });
+}
+function arreterGps() { if (S.gpsId !== null && navigator.geolocation) navigator.geolocation.clearWatch(S.gpsId); S.gpsId = null; }
+function posFraiche() { return S.pos && Date.now() - S.pos.at < 10 * 60 * 1000 ? S.pos : null; }
+function majGps() {
+  const g = $('#gps'); if (!g) return;
+  const p = posFraiche();
+  if (p) { g.className = 'gps ok'; g.querySelector('span').textContent = 'Position enregistrée (± ' + Math.round(p.prec) + ' m)'; }
+  else if (S.gpsMsg) { g.className = 'gps non'; g.querySelector('span').textContent = S.gpsMsg + ' Touche pour réessayer.'; }
+  else { g.className = 'gps attente'; g.querySelector('span').textContent = 'Position en cours…'; }
+}
+function positionUneFois(ms) {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { S.pos = { lat: p.coords.latitude, lon: p.coords.longitude, prec: p.coords.accuracy, at: Date.now() }; ok(S.pos); },
+      () => ok(null), { enableHighAccuracy: true, maximumAge: 0, timeout: ms });
+  });
+}
+
+/* — envoi — */
+async function envoyer() {
+  const o = S.op; if (!o || o.envoi) return;
+  o.envoi = true; majEnvoyer();
+  let p = posFraiche();
+  if (!p || Date.now() - p.at > 120000) p = (await positionUneFois(6000)) || posFraiche();
+  const it = {
+    id: uuid(), op: o.type, structure: o.type === 'CORRECTION' ? o.lieuCorr : o.structure, numero: o.numero,
+    plomb: o.type === 'DEPOT' ? o.plomb : '', saisie: o.saisie, lat: p ? p.lat : null, lon: p ? p.lon : null,
+    ts: Date.now(), photos: o.photos.filter(Boolean).map((x) => x.b64), statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil()
+  };
+  await fileAjouter(it);
+  fermerOp(); majBadges();
+  toast('N' + it.numero + ' · ' + OPS[it.op].toLowerCase() + ' en cours d\'envoi', 'info',
+    p ? '' : 'Position non disponible : elle ne sera pas jointe.');
+  traiterFile();
+}
+
+/* ═════════════ État des caisses ═════════════ */
+function rendreEtat() {
+  const v = $('#v-etat'); const e = store.get('etat', null);
+  if (!cfg().url) { v.innerHTML = '<h2>Caisses</h2><p class="aide">Renseigne d\'abord les réglages.</p>'; return; }
+  if (!e) { v.innerHTML = '<h2>Caisses</h2><div class="vide">Chargement de l\'état…</div>'; return; }
+  const PH = e.pharmacie || 'Pharmacie';
+  const lieux = [PH].concat((e.structures || []).map((s) => s.nom));
+  (e.caisses || []).forEach((c) => { if (lieux.indexOf(c.lieu) < 0) lieux.push(c.lieu); });
+  const compte = (l) => (e.caisses || []).filter((c) => c.lieu === l).length;
+  let h = '<h2>Caisses</h2>';
+  const att = S.file.length;
+  if (att) h += '<div class="bandeau">' + att + ' mouvement' + (att > 1 ? 's' : '') + ' en attente d\'envoi : cet état ne les compte pas encore.</div>';
+  h += '<div class="tuiles">';
+  lieux.forEach((l) => {
+    h += '<button class="tuile" data-act="filtre" data-l="' + esc(l) + '" aria-pressed="' + (S.filtre === l) + '" style="--c:' + esc(l === PH ? '#66727a' : couleurDe(l)) + '"><div class="n">' + compte(l) + '</div><div class="l">' + esc(l) + '</div></button>';
+  });
+  h += '</div>';
+  const liste = (e.caisses || []).filter((c) => !S.filtre || c.lieu === S.filtre);
+  if (!liste.length) h += '<div class="vide">Aucune caisse ici.</div>';
+  liste.forEach((c) => {
+    const derniere = c.anomalies && c.anomalies.length ? c.anomalies[c.anomalies.length - 1] : null;
+    const anomRecente = derniere && derniere.date === c.depuis;
+    h += '<details class="ligne-caisse"><summary><span class="nc">N' + c.caisse + '</span><span class="ou"><b>' + esc(c.lieu) + '</b><span>' +
+      esc(fmtJours(c.jours) + ' · ' + fmtDate(c.depuis)) + (c.plomb ? ' · plomb ' + esc(c.plomb) : '') + '</span></span>' +
+      (c.sejourLong ? '<span class="badge long">Séjour long</span>' : '') + (anomRecente ? '<span class="badge">À vérifier</span>' : '') + '</summary>';
+    h += '<ul class="histo">' + (c.historique || []).map((x) =>
+      '<li><b>' + esc(fmtDate(x.date)) + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + '</li>').join('') + '</ul></details>';
+  });
+  if (e.anomalies && e.anomalies.length) {
+    h += '<h3>Incohérences relevées</h3>';
+    e.anomalies.slice(0, 25).forEach((a) => { h += '<div class="anom"><b>N' + a.caisse + '</b> · ' + esc(fmtDate(a.date)) + '<br>' + esc(a.texte) + '</div>'; });
+  }
+  if (e.plombsPartages && e.plombsPartages.length) {
+    h += '<h3>Codes de plomb utilisés pour plusieurs caisses</h3>';
+    e.plombsPartages.forEach((p) => { h += '<div class="anom"><b>' + esc(p.plomb) + '</b> · caisses ' + p.caisses.map((x) => 'N' + x).join(', ') + '</div>'; });
+  }
+  const le = store.get('etatLe', 0);
+  h += '<p class="maj">Mis à jour ' + (le ? fmtTs(le) : '—') + ' · <button class="lien" style="min-height:0;padding:0;font-size:13px" data-act="maj-etat">Actualiser</button></p>';
+  v.innerHTML = h;
+}
+
+/* ═════════════ Envois ═════════════ */
+function rendreEnvois() {
+  const v = $('#v-envois'); let h = '<h2>Envois</h2>';
+  const f = [...S.file].sort((a, b) => a.ts - b.ts);
+  if (!f.length) h += '<p class="aide">Rien en attente : tout est parti.</p>';
+  else {
+    h += '<p class="aide">Ces mouvements sont gardés sur l\'iPhone jusqu\'à leur envoi.</p>';
+    f.forEach((it) => {
+      const st = { attente: ['En attente de connexion', 'att'], envoi: ['Envoi en cours…', ''], mailko: ['Enregistré, mail non parti', 'err'], refuse: ['Refusé par le serveur', 'err'] }[it.statut] || ['', ''];
+      h += '<div class="envoi"><div class="l1"><span><span class="nc">N' + it.numero + '</span> · ' + esc(OPS[it.op]) + ' · ' + esc(it.structure) + '</span><span>' + esc(fmtTs(it.ts)) + '</span></div>' +
+        '<div class="st ' + st[1] + '">' + esc(st[0]) + (it.erreur && it.statut !== 'envoi' ? ' : ' + esc(it.erreur) : '') + '</div>' +
+        '<div class="btns">' + (it.statut !== 'envoi' && it.statut !== 'refuse' ? '<button class="secondaire plein" data-act="reessayer" data-id="' + esc(it.id) + '">' + (it.statut === 'mailko' ? 'Renvoyer le mail' : 'Envoyer maintenant') + '</button>' : '') +
+        (it.statut === 'refuse' || it.statut === 'mailko' || it.statut === 'attente' ? '<button class="secondaire danger" data-act="supprimer" data-id="' + esc(it.id) + '">Supprimer</button>' : '') + '</div></div>';
+    });
+  }
+  const hist = store.get('hist', []);
+  if (hist.length) {
+    h += '<h3>Derniers envois réussis</h3>';
+    hist.slice(0, 15).forEach((x) => {
+      h += '<div class="anom"><b>N' + x.numero + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + '<br><span class="aide">' + esc(fmtTs(x.ts)) +
+        (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + (x.mail ? ' · mail ' + (x.mail === 'TEST' ? 'de test' : 'envoyé') : '') + '</span></div>';
+    });
+  }
+  v.innerHTML = h;
+}
+
+/* ═════════════ Réglages ═════════════ */
+function rendreReglages() {
+  const v = $('#v-reglages'); const c = cfg(); const m = store.get('meta', null);
+  v.innerHTML = '<h2>Réglages</h2><p class="aide">À saisir une seule fois sur chaque appareil, depuis l\'icône de l\'appli sur l\'écran d\'accueil.</p>' +
+    '<label for="r-url">Adresse du serveur</label><input class="champ" id="r-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url) + '">' +
+    '<label for="r-code">Code secret</label><input class="champ secret" id="r-code" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(c.code) + '">' +
+    '<label for="r-app">Nom de cet appareil</label><input class="champ" id="r-app" type="text" maxlength="30" autocomplete="off" placeholder="' + esc(typeAppareil()) + '" value="' + esc(c.appareil || '') + '">' +
+    '<p class="aide" style="margin-top:4px">Noté dans le registre à chaque mouvement, par exemple « iPhone », « iPad Air 2 » ou « iPad 7 ».</p>' +
+    '<div class="rang2"><button class="secondaire plein" data-act="enregistrer-reglages">Enregistrer et tester</button></div>' +
+    '<div id="r-etat" class="etat-conn" ' + (c.url ? '' : 'hidden') + '>' + (m ? 'Dernière connexion réussie. Serveur en ' + (m.test ? '<b>mode test</b> : les mails ne partent qu\'à toi.' : '<b>mode production</b> : les mails partent vers les structures.') : 'Pas encore testé.') + '</div>' +
+    '<h3>Configurer un autre appareil</h3><p class="aide">Évite de retaper l\'adresse et le code : installe l\'appli sur l\'autre appareil, ouvre-la depuis son icône, touche « Scanner un code de configuration » et vise le code affiché ici.</p>' +
+    '<div class="rang2"><button class="secondaire" data-act="montrer-config">Afficher mon code de configuration</button>' +
+    '<button class="secondaire" data-act="scanner-config">Scanner un code de configuration</button></div><div id="r-qr"></div>' +
+    '<h3>À propos</h3><p class="aide">Version 2. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
+}
+let qrT = 0;
+function montrerConfig() {
+  const c = cfg(); const box = $('#r-qr');
+  if (!c.url || !c.code) { box.innerHTML = '<p class="aide">Enregistre d\'abord l\'adresse du serveur et le code secret.</p>'; return; }
+  try {
+    const txt = JSON.stringify({ t: 'caisses-config', u: c.url, c: c.code });
+    const svg = new ZXing.BrowserQRCodeSvgWriter().write(txt, 320, 320);
+    box.innerHTML = '<div class="qr-carte"></div>';
+    const carte = box.firstChild; carte.appendChild(svg);
+    carte.insertAdjacentHTML('beforeend', '<p><b>Ce code contient ton code secret.</b> Montre-le seulement à tes propres appareils.</p><button class="secondaire" data-act="cacher-config">Masquer</button>');
+    clearTimeout(qrT); qrT = setTimeout(() => { const b = $('#r-qr'); if (b) b.innerHTML = ''; }, 90000);
+  } catch (e) { box.innerHTML = '<p class="aide">Impossible de fabriquer le code. Saisis l\'adresse et le code à la main.</p>'; }
+}
+async function enregistrerReglages() {
+  const url = $('#r-url').value.trim(), code = $('#r-code').value.trim(), appareil = $('#r-app').value.trim().slice(0, 30);
+  const box = $('#r-etat'); box.hidden = false; box.className = 'etat-conn'; box.textContent = 'Test de la connexion…';
+  if (!urlValide(url)) {
+    box.className = 'etat-conn ko'; box.textContent = 'L\'adresse doit ressembler à https://script.google.com/macros/s/…/exec'; return;
+  }
+  if (!code) { box.className = 'etat-conn ko'; box.textContent = 'Saisis le code secret.'; return; }
+  store.set('cfg', { url, code, appareil });
+  const r = await connecter();
+  if (r.ok) {
+    box.className = 'etat-conn ok';
+    box.innerHTML = 'Connecté. Serveur en ' + (r.test ? '<b>mode test</b> : les mails ne partent qu\'à toi.' : '<b>mode production</b> : les mails partent vers les structures.');
+    rafraichirEtat(); traiterFile();
+  } else { box.className = 'etat-conn ko'; box.textContent = r.erreur || 'Échec de la connexion.'; }
+}
+
+/* ═════════════ Actions (délégation) ═════════════ */
+const ACTIONS = {
+  vue: (b) => allerVue(b.dataset.vue),
+  structure: (b) => { store.set('tour', b.dataset.nom); rendreTournee(); },
+  changer: () => { store.set('tour', ''); rendreTournee(); },
+  debut: (b) => debutOp(b.dataset.op),
+  annuler: () => { if (S.op && S.op.step === 'caisse' && (S.op.photos.length) && !confirm('Abandonner cette opération ? Les photos seront perdues.')) return; fermerOp(); },
+  manuel: () => etapeManuel(),
+  scan: () => etapeScan(),
+  'scan-photo': () => $('#fichier-scan').click(),
+  touche: (b) => {
+    const i = $('#num'); const k = b.dataset.k;
+    i.value = k === 'eff' ? i.value.slice(0, -1) : (i.value + k).slice(0, 3); majManuel();
+  },
+  'valider-num': () => validerNum(),
+  'autre-caisse': () => etapeScan(),
+  'autre-code': () => { S.op.plomb = genPlomb(); $('#sceau').textContent = S.op.plomb; },
+  photo: (b) => { S.op.slot = parseInt(b.dataset.i, 10); $('#fichier-photo').click(); },
+  lieu: (b) => {
+    S.op.lieuCorr = b.dataset.l;
+    document.querySelectorAll('#lieux button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); majEnvoyer();
+  },
+  gps: () => { demarrerGps(); majGps(); },
+  envoyer: () => envoyer(),
+  filtre: (b) => { S.filtre = S.filtre === b.dataset.l ? null : b.dataset.l; rendreEtat(); },
+  'maj-etat': async () => { await rafraichirEtat(); rendreEtat(); },
+  reessayer: async (b) => {
+    const it = S.file.find((x) => x.id === b.dataset.id); if (!it) return;
+    it.tentatives = 0; if (it.statut === 'refuse') it.statut = 'attente'; await fileMaj(it); rendreEnvois(); traiterFile();
+  },
+  supprimer: async (b) => {
+    if (!confirm('Supprimer ce mouvement ? Il ne sera jamais envoyé.')) return;
+    await fileRetirer(b.dataset.id); majBadges(); rendreEnvois();
+  },
+  'enregistrer-reglages': () => enregistrerReglages(),
+  'montrer-config': () => montrerConfig(),
+  'cacher-config': () => { clearTimeout(qrT); $('#r-qr').innerHTML = ''; },
+  'scanner-config': () => debutOp('CONFIG')
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const f = ACTIONS[b.dataset.act]; if (f) f(b, e);
+});
+$('#fichier-photo').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; await photoPrise(f); });
+$('#fichier-scan').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; await scanDepuisPhoto(f); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    majPills();
+    if (S.op && S.op.step === 'scan') demarrerScan();
+    if (S.op) demarrerGps();
+    traiterFile();
+  } else if (S.op && S.op.step === 'scan') arreterScan();
+});
+window.addEventListener('online', () => { majPills(); traiterFile(); });
+window.addEventListener('offline', majPills);
+
+/* ═════════════ Démarrage ═════════════ */
+function avecDelai(p, ms) {
+  return new Promise((ok, ko) => {
+    const t = setTimeout(() => ko(new Error('délai dépassé')), ms);
+    p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); ko(e); });
+  });
+}
+(async function demarrer() {
+  majPills(); majBadges(); allerVue('tournee');
+  // Sur certains iPad, IndexedDB peut mettre du temps à répondre : l'écran ne doit pas attendre.
+  try { await avecDelai(IDB.open(), 4000); S.file = await avecDelai(IDB.all(), 4000); } catch (e) { S.idbKo = true; }
+  S.file.forEach((it) => { if (it.statut === 'envoi') it.statut = 'attente'; });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  majBadges();
+  if (S.idbKo) toast('Stockage local indisponible', 'err', 'Les mouvements non envoyés seront perdus si tu fermes l\'appli.');
+  if (cfg().url) { connecter().then(() => { rafraichirEtat().then(() => { if (S.vue === 'tournee' && !S.op) rendreTournee(); }); }); traiterFile(); }
+  setInterval(() => { if (S.file.some(aEnvoyer)) traiterFile(); }, 30000);
+})();
+window.__app = { lireNumero, genPlomb, S, controles };
+</script>
+</body>
+</html>
