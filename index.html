@@ -71,7 +71,7 @@ p{margin:0 0 10px}
   padding-bottom:env(safe-area-inset-bottom);
 }
 #onglets button{
-  flex:1;min-height:58px;font-size:14px;font-weight:700;color:var(--texte2);
+  flex:1;min-height:58px;font-size:13px;font-weight:700;color:var(--texte2);
   border-top:4px solid transparent;position:relative;
 }
 #onglets button[aria-current="page"]{color:var(--encre);border-top-color:var(--encre)}
@@ -258,6 +258,44 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 .etat-conn.ok{border-color:var(--ok)}
 .etat-conn.ko{border-color:var(--alerte)}
 .rang2{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.inv-puces{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;max-height:128px;overflow-y:auto}
+.cais .inv-puces{max-height:none}
+.inv-abs{display:flex;align-items:center;gap:12px;font:800 24px var(--serif);margin:8px 0}
+.inv-abs select{flex:1;font:600 17px -apple-system,sans-serif}
+.pil-st{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pil-sem{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.pil-sem b{font:700 19px var(--serif)}
+.pil-e{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#dfe5e2;flex:none}
+.pil-e.oui{background:var(--ok);color:#fff}.pil-e.non{background:var(--reprise);color:#fff}
+.pil-btn{min-height:60px;margin-bottom:12px;font-size:18px}
+.pil-c{display:flex;margin-bottom:8px;border:2px solid var(--trait);border-radius:12px;background:var(--carte);overflow:hidden}
+.pil-c>button:first-child{flex:1;text-align:left;padding:10px 14px;min-height:62px}
+.pil-c b{display:block;font-size:18px}
+.pil-c span{font-size:14px;color:var(--texte2)}
+.pil-c.on{background:var(--ok);border-color:var(--ok);color:#fff}.pil-c.on span{color:#fff}.pil-c.on .badge{color:var(--avert)}
+.pil-c.deja{opacity:.62}
+.pil-plus{width:64px;font:800 30px var(--serif);border-left:1.5px solid rgba(255,255,255,.5)}
+.res-l{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--trait)}
+.cais>.pil-btn{grid-column:1/-1}
+.ph-filtres{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.ph-filtres label{margin:6px 0 0}
+.ph-filtres label:last-child{grid-column:1/-1}
+.ph-ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;margin-bottom:8px;text-align:left;background:var(--carte);border:1.5px solid var(--trait);border-radius:12px}
+.ph-ligne .nc{font:800 26px var(--serif);min-width:62px}
+.ph-ligne .ou{flex:1;line-height:1.25}
+.ph-ligne .ou b{display:block}
+.ph-ligne .ou span{font-size:14px;color:var(--texte2)}
+.ph-photos{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));grid-column:1/-1}
+.ph-photos img{display:block;width:100%;border-radius:12px}
+.ph-zoom{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column}
+.ph-zoom>div{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+.ph-zoom img{display:block;width:100%}
+.ph-zoom img.x2{width:250%;max-width:none}
+.ph-zoom>button{margin:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
+button:disabled.secondaire{opacity:.4}
+.scan-msg.vu{background:rgba(31,122,56,.95)}
+.lieu-titre{border-left:8px solid var(--c);padding-left:10px}
+.lieu-titre .aide{font:400 14px -apple-system,sans-serif}
 #r-qr{margin-top:12px}
 .qr-carte{background:#fff;border:2px solid var(--encre);border-radius:14px;padding:14px;text-align:center}
 .qr-carte svg{display:block;width:100%;max-width:300px;height:auto;margin:0 auto}
@@ -298,6 +336,7 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 <main>
   <section id="v-tournee" class="vue"></section>
   <section id="v-etat" class="vue" hidden></section>
+  <section id="v-piluliers" class="vue" hidden></section>
   <section id="v-envois" class="vue" hidden></section>
   <section id="v-reglages" class="vue" hidden></section>
 </main>
@@ -305,6 +344,7 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 <nav id="onglets" aria-label="Sections">
   <button data-act="vue" data-vue="tournee" aria-current="page">Tournée</button>
   <button data-act="vue" data-vue="etat">Caisses</button>
+  <button data-act="vue" data-vue="piluliers">Piluliers</button>
   <button data-act="vue" data-vue="envois">Envois<span class="n" id="n-envois" hidden>0</span></button>
   <button data-act="vue" data-vue="reglages">Réglages</button>
 </nav>
@@ -312,7 +352,7 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 <section id="op" hidden aria-modal="true" role="dialog" aria-labelledby="op-titre">
   <div class="op-haut">
     <div><div class="t" id="op-titre"></div><div class="s" id="op-sous"></div></div>
-    <button data-act="annuler">Annuler</button>
+    <button data-act="annuler" id="op-fermer">Annuler</button>
   </div>
   <div id="op-corps"></div>
 </section>
@@ -336,7 +376,10 @@ const store = {
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const COULEURS = ['#b4550d', '#1d4f91', '#0e5a4a', '#7a3b8c', '#8a2f45'];
-const OPS = { DEPOT: 'Dépôt', REPRISE: 'Reprise', CORRECTION: 'Correction' };
+const OPS = { DEPOT: 'Dépôt', REPRISE: 'Reprise', CORRECTION: 'Correction', INVENTAIRE: 'Inventaire', PILULIER: 'Pilulier' };
+const INCONNU = 'À localiser';
+const nomMvt = (it) => it.op === 'PILULIER' ? 'Pilulier ' + (nomRes(it.r) || it.r) : (it.op === 'INVENTAIRE' ? 'Inventaire · ' + (it.nb || (it.vues || []).length) + ' caisse(s)' : 'N' + it.numero + ' · ' + OPS[it.op].toLowerCase());
+const pointDe = (nom) => { const x = structures().find((y) => y.nom === nom); return (x && x.point) || nom; };
 const ICONE_PHOTO = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
 
 function fmtDate(s) {
@@ -433,6 +476,7 @@ async function lireEtatServeur() {
     store.set('etatLe', Date.now());
     majPills();
     if (S.vue === 'etat') rendreEtat();
+    if (S.vue === 'piluliers' && !S.op && !['TEXTAREA', 'INPUT'].includes((document.activeElement || {}).tagName)) rendrePiluliers();
     if (S.vue === 'tournee' && !S.op) rendreTournee();
     if (S.op && S.op.step === 'caisse') majAlerte();
   }
@@ -442,7 +486,9 @@ async function lireEtatServeur() {
 /* ═════════════ Envoi des mouvements ═════════════ */
 const MAX_AUTO_MAIL = 3;
 function payload(it) {
-  return { id: it.id, op: it.op, structure: it.structure, numero: it.numero, plomb: it.plomb, saisie: it.saisie, lat: it.lat, lon: it.lon, ts: it.ts, photos: it.photos, appareil: it.appareil || '' };
+  if (it.op === 'PILULIER') return { id: it.id, structure: it.structure, r: it.r, du: it.du, sem: it.sem, statut: it.s, ts: it.ts, appareil: it.appareil || '' };
+  if (it.op === 'INVENTAIRE') return { id: it.id, vues: it.vues, autres: it.autres, ts: it.ts, appareil: it.appareil || '' };
+  return { id: it.id, op: it.op, structure: it.structure, numero: it.numero, plomb: it.plomb, saisie: it.saisie, lat: it.lat, lon: it.lon, ts: it.ts, photos: it.photos, piluliers: it.piluliers || [], appareil: it.appareil || '' };
 }
 function aEnvoyer(it) {
   if (it.statut === 'refuse') return false;
@@ -458,7 +504,7 @@ async function traiterFile() {
     for (const it of liste) {
       const avant = it.statut;
       it.statut = avant === 'mailko' ? 'mailko' : 'envoi'; majBadges();
-      const r = await appel('mouvement', payload(it));
+      const r = await appel(it.op === 'PILULIER' ? 'pilulier' : it.op === 'INVENTAIRE' ? 'inventaire' : 'mouvement', payload(it));
       it.tentatives = (it.tentatives || 0) + 1;
       if (r.config || r.reseau || (r.ok === false && !r.definitif)) {
         it.statut = avant === 'mailko' ? 'mailko' : 'attente'; it.erreur = r.erreur || 'Erreur du serveur.';
@@ -477,18 +523,18 @@ async function traiterFile() {
 }
 function historiser(it, r) {
   const h = store.get('hist', []);
-  h.unshift({ ts: it.ts, op: it.op, structure: it.structure, numero: it.numero, mail: r.mail || '', plomb: it.plomb });
+  h.unshift({ ts: it.ts, op: it.op, structure: it.structure, numero: it.numero, nb: it.vues ? it.vues.length : 0, r: it.r, mail: r.mail || '', plomb: it.plomb });
   store.set('hist', h.slice(0, 30));
 }
 function notifier(it, r) {
-  const nom = 'N' + it.numero + ' · ' + OPS[it.op].toLowerCase();
-  const e = it.op === 'DEPOT' ? '' : 'e';   // dépôt enregistré, reprise enregistrée
+  const nom = nomMvt(it);
+  const e = it.op !== 'REPRISE' && it.op !== 'CORRECTION' ? '' : 'e';   // dépôt enregistré, reprise enregistrée
   if (r.config) return toast('Réglages à compléter', 'err', r.erreur);
   if (r.reseau || (r.ok === false && !r.definitif)) return toast(nom + ' en attente', 'info', (r.erreur || '') + ' Il partira dès que possible.');
   if (r.ok === false) return toast(nom + ' refusé' + e, 'err', r.erreur);
   const av = (r.avertissements || []).join(' ');
   if (r.mailOk === false) return toast(nom + ' enregistré' + e + ', mail non parti', 'err', r.erreur + (it.tentatives < MAX_AUTO_MAIL ? ' Nouvel essai automatique.' : ''));
-  const mail = it.op === 'CORRECTION' ? '' : (r.mail === 'TEST' ? ' · mail de test envoyé' : ' · mail envoyé');
+  const mail = it.op !== 'DEPOT' && it.op !== 'REPRISE' ? '' : (r.mail === 'TEST' ? ' · mail de test envoyé' : ' · mail envoyé');
   toast(nom + ' enregistré' + e + mail, av ? 'err' : 'ok', av);
 }
 
@@ -521,8 +567,8 @@ function allerVue(v) {
   document.querySelectorAll('.vue').forEach((s) => { s.hidden = s.id !== 'v-' + v; });
   document.querySelectorAll('#onglets button').forEach((b) => { if (b.dataset.vue === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('main').scrollTop = 0;
-  ({ tournee: rendreTournee, etat: rendreEtat, envois: rendreEnvois, reglages: rendreReglages })[v]();
-  if (v === 'etat' && cfg().url) rafraichirEtat();
+  ({ tournee: rendreTournee, etat: rendreEtat, piluliers: rendrePiluliers, envois: rendreEnvois, reglages: rendreReglages })[v]();
+  if ((v === 'etat' || v === 'piluliers') && cfg().url) rafraichirEtat();
 }
 
 /* ═════════════ Tournée ═════════════ */
@@ -571,14 +617,16 @@ function rendreTournee() {
       '<button class="gros reprise" data-act="debut" data-op="REPRISE"><span>Reprise<small>Scan, 1 photo</small></span></button></div>';
     const e = store.get('etat', null);
     if (e && e.caisses) {
-      const ici = e.caisses.filter((c) => c.lieu === sel);
-      h += '<div class="chez"><b>Notées chez ' + esc(sel) + '</b>';
-      h += ici.length ? '<div class="puces">' + ici.map((c) => '<span class="puce' + (c.sejourLong ? ' long' : '') + '">N' + c.caisse + '</span>').join('') + '</div>'
+      const ici = e.caisses.filter((c) => c.lieu !== pharmacie() && c.lieu !== INCONNU && pointDe(c.lieu) === pointDe(sel));
+      const melange = structures().filter((x) => pointDe(x.nom) === pointDe(sel)).map((x) => x.nom);
+      h += '<div class="chez"><b>' + (melange.length > 1 ? 'À récupérer à ' + esc(pointDe(sel)) + ' : caisses de ' + esc(melange.join(' et ')) : 'Notées chez ' + esc(sel)) + '</b>';
+      h += ici.length ? '<div class="puces">' + ici.map((c) => '<span class="puce' + (c.sejourLong ? ' long' : '') + '">N' + c.caisse + (melange.length > 1 ? ' <small>' + esc(lettreDe(c.lieu)) + '</small>' : '') + '</span>').join('') + '</div>'
         : '<div class="aide">Aucune caisse.</div>';
       h += '</div>';
     }
     h += '<p style="margin-top:20px"><button class="lien" data-act="debut" data-op="CORRECTION">Corriger la position d\'une caisse</button></p>';
   }
+  if (!sel) h += '<div style="margin-top:22px"><button class="gros neutre" data-act="debut" data-op="INVENTAIRE"><span>Inventaire de la pharmacie<small>Scanne toutes les caisses présentes</small></span></button></div>';
   v.innerHTML = h;
 }
 
@@ -591,7 +639,9 @@ function lireNumero(t) {
   return null;
 }
 function lieuProbable(n) {
-  const loc = S.file.filter((x) => x.numero === n && x.statut !== 'refuse').sort((a, b) => b.ts - a.ts)[0];
+  const vue = (x) => (x.vues || []).some((y) => y.n === n), autre = (x) => (x.autres || []).find((y) => y.n === n);
+  const loc = S.file.filter((x) => (x.numero === n || vue(x) || autre(x)) && x.statut !== 'refuse').sort((a, b) => b.ts - a.ts)[0];
+  if (loc && loc.op === 'INVENTAIRE') return { lieu: vue(loc) ? pharmacie() : autre(loc).lieu, local: true };
   if (loc) return { lieu: loc.op === 'REPRISE' ? pharmacie() : loc.structure, local: true };
   const e = store.get('etat', null);
   if (!e || !e.caisses) return null;
@@ -602,13 +652,13 @@ function controles(op, n, structure) {
   const p = lieuProbable(n); const out = [];
   if (!p || !store.get('etat', null)) return out;
   const PH = pharmacie();
-  if (op === 'DEPOT' && !p.inconnue && p.lieu !== PH) {
+  if (op === 'DEPOT' && !p.inconnue && p.lieu !== PH && p.lieu !== INCONNU) {
     out.push('La caisse N' + n + ' est notée chez ' + p.lieu + (p.depuis ? ' depuis le ' + fmtDate(p.depuis) : '') + '. Une reprise a peut-être été oubliée.');
   }
   if (op === 'REPRISE') {
     if (p.inconnue) out.push('Aucun dépôt connu pour la caisse N' + n + '.');
     else if (p.lieu === PH) out.push('La caisse N' + n + ' est déjà notée à la pharmacie.');
-    else if (p.lieu !== structure) out.push('La caisse N' + n + ' est notée chez ' + p.lieu + ', pas chez ' + structure + '.');
+    else if (p.lieu !== INCONNU && pointDe(p.lieu) !== pointDe(structure)) out.push('La caisse N' + n + ' est notée chez ' + p.lieu + ', pas chez ' + structure + '.');
   }
   return out;
 }
@@ -637,6 +687,15 @@ function debutOp(type) {
     $('#op-sous').textContent = 'Scanne le code affiché sur ton premier appareil';
     $('#op').hidden = false; etapeScan(); return;
   }
+  if (type === 'INVENTAIRE') {
+    const garde = store.get('inventaire', null);
+    const reprise = garde && garde.vues.length && Date.now() - garde.ts < 12 * 3600000;
+    S.op = { type, step: 'scan', photos: [], envoi: false, vues: reprise ? garde.vues : [], choix: {} };
+    $('#op-titre').textContent = 'Inventaire de la pharmacie';
+    $('#op').hidden = false; rafraichirEtat(); etapeScan();
+    if (reprise) scanMsg('Inventaire repris : ' + garde.vues.length + ' caisse(s) déjà comptée(s).');
+    return;
+  }
   const lieu = store.get('tour', '');
   if (type !== 'CORRECTION' && !lieu) return;
   S.op = { type, structure: lieu, numero: null, saisie: 'S', plomb: '', photos: [], lieuCorr: '', step: 'scan', envoi: false };
@@ -649,7 +708,7 @@ function debutOp(type) {
   etapeScan();
 }
 function fermerOp() {
-  arreterScan(); arreterGps(); S.op = null; $('#op').hidden = true; $('#op-corps').innerHTML = '';
+  arreterScan(); arreterGps(); S.op = null; $('#op-fermer').textContent = 'Annuler'; $('#op').hidden = true; $('#op-corps').innerHTML = '';
   if (toastAttente) { const t = toastAttente; toastAttente = null; toast(t[0], t[1], t[2]); }
 }
 
@@ -658,13 +717,267 @@ function etapeScan() {
   S.op.step = 'scan'; S.op.numero = null;
   if (S.op.type !== 'CONFIG') $('#op-sous').textContent = 'Lis le code de la caisse';
   const config = S.op.type === 'CONFIG';
+  const inv = S.op.type === 'INVENTAIRE';
+  if (inv) $('#op-sous').textContent = 'Scanne toutes les caisses présentes, l\'une après l\'autre';
   $('#op-corps').innerHTML =
     '<div class="viseur"><video id="video" playsinline muted autoplay></video><div class="cadre' + (config ? ' carre' : '') + '"></div>' +
     '<div class="scan-msg" id="scan-msg">Place le code dans le cadre.</div></div>' +
     (config ? '<div class="pied-scan"><p class="aide" style="margin:0;text-align:center">Sur le premier appareil : Réglages, puis « Afficher mon code de configuration ».</p></div>' :
-      '<div class="pied-scan"><button class="gros neutre" data-act="manuel" style="min-height:58px;font-size:19px">Saisir le numéro à la main</button>' +
+      '<div class="pied-scan">' + (inv ? '<div id="inv-liste"></div><button class="gros depot" id="inv-fin" data-act="inv-bilan" style="min-height:58px;font-size:19px">Terminer</button>' : '') +
+      '<button class="' + (inv ? 'secondaire' : 'gros neutre') + '" data-act="manuel" style="min-height:58px;font-size:19px">Saisir le numéro à la main</button>' +
       '<div class="rang"><button class="lien" data-act="scan-photo">Lire depuis une photo</button></div></div>');
+  if (inv) majInventaire();
   demarrerScan();
+}
+
+/* ═════════════ Piluliers ═════════════ */
+// La liste des noms reste dans cet appareil. Le serveur ne reçoit que le numéro (B01…).
+const tousResidents = () => store.get('residents', []);
+const residents = (st) => tousResidents().filter((r) => !st || r.st === st).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+const nomRes = (id) => { const r = tousResidents().find((x) => x.id === id); return r ? r.nom : ''; };
+const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const jourDe = (t) => { const m = t.split('-').map(Number); return new Date(m[0], m[1] - 1, m[2], 12); };
+const plusSem = (t, n) => { const d = jourDe(t); d.setDate(d.getDate() + 7 * n); return iso(d); };
+function lundi(d) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+const semaineVue = () => S.sem || plusSem(lundi(new Date()), 1);   // par défaut : la semaine prochaine
+const jj = (t) => t.slice(8) + '/' + t.slice(5, 7);
+const semTexte = (t) => 'semaine du ' + jj(t);
+const STATUTS = { REMIS: 'Remis', HOSPITALISE: 'Hospitalisé', ABSENT: 'Absent', PLUS_TARD: 'Livré plus tard' };
+function evenementsPil(id) {
+  const L = ((store.get('etat', null) || {}).piluliers || []).filter((x) => x.r === id), vus = new Set(L.map((x) => x.id + x.du));
+  const d = (ts) => { const x = new Date(ts); return iso(x) + ' ' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+  S.file.filter((x) => x.statut !== 'refuse').forEach((it) => {
+    const M = it.op === 'PILULIER' && it.r === id ? [it] : (it.piluliers || []).filter((x) => x.r === id);
+    M.forEach((x) => { if (!vus.has(it.id + x.du)) L.push({ date: d(it.ts), st: it.structure, r: id, du: x.du, sem: x.sem, s: it.op === 'PILULIER' ? it.s : 'REMIS', n: it.numero || '', pl: it.plomb || '', id: it.id, local: true }); });
+  });
+  return L.map((x, i) => ({ x, i })).sort((a, b) => (a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.i - b.i)).map((y) => y.x);
+}
+// Dernière information qui couvre cette semaine.
+function statutPil(id, sem) {
+  const L = evenementsPil(id).filter((x) => x.du <= sem && sem < plusSem(x.du, x.sem)), e = L[L.length - 1];
+  return e && e.s !== 'ANNULE' ? e : null;
+}
+const aRemettre = (st, sem) => residents(st).filter((r) => { const e = statutPil(r.id, sem); return !e || e.s === 'PLUS_TARD'; });
+const finPil = (e) => { const d = jourDe(plusSem(e.du, e.sem)); d.setDate(d.getDate() - 1); return jj(iso(d)); };
+function homonyme(r) { const f = (x) => x.nom.split(' ')[0].toLowerCase(); return tousResidents().some((x) => x.id !== r.id && x.st === r.st && f(x) === f(r)); }
+const nomHtml = (r) => esc(r.nom) + (homonyme(r) ? ' <span class="badge long">Homonyme</span>' : '');
+function texteStatut(e) {
+  if (!e) return 'À remettre';
+  if (e.s !== 'REMIS') return STATUTS[e.s] || e.s;
+  return 'Remis le ' + fmtDate(e.date) + (e.n ? ' · caisse N' + e.n + (e.pl ? ' · plomb ' + e.pl : '') : ' · hors caisse') + (e.sem > 1 ? ' · ' + e.sem + ' semaines, jusqu\'au ' + finPil(e) : '');
+}
+const choixSem = () => '<div class="pil-sem"><button class="secondaire" data-act="pil-sem" data-d="-1" aria-label="Semaine précédente">‹</button><b>' + esc(semTexte(semaineVue())) + '</b><button class="secondaire" data-act="pil-sem" data-d="1" aria-label="Semaine suivante">›</button></div>';
+function rendrePiluliers() {
+  const v = $('#v-piluliers'), L = structures();
+  if (!L.length) { v.innerHTML = '<h2>Piluliers</h2><p class="aide">Renseigne d\'abord les réglages.</p>'; return; }
+  if (!L.some((s) => s.nom === S.pilSt)) S.pilSt = (L.find((s) => residents(s.nom).length) || L[0]).nom;
+  const R = residents(S.pilSt), sem = semaineVue();
+  let h = '<h2>Piluliers</h2><div class="pil-st">' + L.map((s) => '<button class="secondaire' + (s.nom === S.pilSt ? ' plein' : '') + '" data-act="pil-st" data-l="' + esc(s.nom) + '">' + esc(s.nom) + ' (' + residents(s.nom).length + ')</button>').join('') + '</div>';
+  if (S.pilGerer || !R.length) { v.innerHTML = h + gererHtml(R); return; }
+  const reste = aRemettre(S.pilSt, sem);
+  h += choixSem() + '<input class="champ" id="pil-q" type="search" autocomplete="off" autocorrect="off" placeholder="Chercher un résident" value="' + esc(S.pilQ || '') + '">' +
+    '<p style="margin:12px 0"><b>' + (reste.length ? reste.length + ' à remettre' : 'Tout est remis') + '</b> sur ' + R.length + '</p><div id="pil-l"></div>' +
+    '<p><button class="lien" data-act="pil-gerer">Gérer la liste des résidents</button></p>';
+  v.innerHTML = h; listePil();
+  $('#pil-q').addEventListener('input', (e) => { S.pilQ = e.target.value; listePil(); });
+}
+const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function listePil() {
+  const q = simple(S.pilQ || ''), sem = semaineVue(), rang = (r) => { const e = statutPil(r.id, sem); return !e || e.s === 'PLUS_TARD' ? 0 : 1; };
+  $('#pil-l').innerHTML = residents(S.pilSt).filter((r) => simple(r.nom).includes(q)).sort((a, b) => rang(a) - rang(b)).map((r) => {
+    const e = statutPil(r.id, sem);
+    return '<button class="ph-ligne" data-act="pil-fiche" data-r="' + r.id + '"><span class="ou"><b>' + nomHtml(r) + '</b><span>' + esc(texteStatut(e)) + '</span></span><span class="pil-e ' + (!e || e.s === 'PLUS_TARD' ? 'non' : e.s === 'REMIS' ? 'oui' : '') + '">' + (e && e.s === 'REMIS' ? '✓' : e && e.s !== 'PLUS_TARD' ? '–' : '!') + '</span></button>';
+  }).join('') || '<div class="vide">Aucun résident ne correspond.</div>';
+}
+function fichePil(id) {
+  if (!$('#toast').classList.contains('err')) $('#toast').hidden = true;
+  const r = tousResidents().find((x) => x.id === id), sem = semaineVue(), e = statutPil(id, sem), H = evenementsPil(id).reverse();
+  S.op = { type: 'PILULIER', step: 'fiche', photos: [], r: id };
+  $('#op-titre').textContent = r.nom; $('#op-sous').textContent = r.st + ' · n° ' + r.id; $('#op-fermer').textContent = 'Fermer'; $('#op').hidden = false;
+  const b = (s, n, t) => '<button class="secondaire" data-act="pil-noter" data-s="' + s + '" data-n="' + n + '">' + t + '</button>';
+  $('#op-corps').innerHTML = '<div class="cais"><div><h3 style="margin-top:0">' + esc(semTexte(sem).replace(/^s/, 'S')) + '</h3><p>' + esc(texteStatut(e)) + '</p>' +
+    (e ? '<div class="rang2">' + b('ANNULE', e.sem, 'Annuler cette information') + '</div>' :
+      '<p class="aide">Pour un pilulier mis dans une caisse, coche-le pendant le dépôt. Ici, note ce qui s\'est passé autrement.</p><b>Remis hors caisse</b><div class="rang2">' + [1, 2, 3, 4].map((n) => b('REMIS', n, n + (n > 1 ? ' semaines' : ' semaine'))).join('') + '</div><p></p><b>Pas remis cette semaine</b><div class="rang2">' + b('HOSPITALISE', 1, 'Hospitalisé') + b('ABSENT', 1, 'Absent') + b('PLUS_TARD', 1, 'Livré plus tard') + '</div>') +
+    '<h3>Historique</h3>' + (H.length ? H.map((x) => '<div class="anom"><b>' + esc(semTexte(x.du).replace(/^s/, 'S')) + '</b>' + (x.local ? ' <span class="aide">(en attente d\'envoi)</span>' : '') + '<br>' + esc(x.s === 'ANNULE' ? 'Annulé le ' + fmtDate(x.date) : texteStatut(x)) + (x.pl ? '<br><button class="lien" data-act="pil-photos" data-p="' + esc(x.pl) + '">Voir les photos de la caisse</button>' : '') + '</div>').join('') : '<p class="aide">Rien de noté pour l\'instant.</p>') + '</div></div>';
+}
+async function noterPil(s, n) {
+  const id = S.op.r, r = tousResidents().find((x) => x.id === id), sem = semaineVue(), e = statutPil(id, sem);
+  if (s === 'ANNULE' && !confirm('Annuler « ' + texteStatut(e) + ' » pour ' + r.nom + ' ?')) return;
+  await fileAjouter({ id: uuid(), op: 'PILULIER', structure: r.st, r: id, du: s === 'ANNULE' ? e.du : sem, sem: n, s, ts: Date.now(), photos: [], statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil() });
+  fermerOp(); majBadges(); rendrePiluliers(); traiterFile();
+}
+/* cocher pendant un dépôt */
+function cocherPil() {
+  const o = S.op, sem = semaineVue(); o.step = 'piluliers';
+  $('#op-sous').textContent = 'Coche chaque pilulier en main, un par un';
+  $('#op-corps').innerHTML = '<div class="cais"><div>' + choixSem() + '<p class="aide">Une touche : 1 semaine. Touche « + » pour une remise en avance (2, 3 ou 4 semaines).</p>' +
+    residents(o.structure).map((r) => {
+      const c = o.pil[r.id], e = statutPil(r.id, sem), deja = !c && e && e.s !== 'PLUS_TARD';
+      return '<div class="pil-c' + (c ? ' on' : '') + (deja ? ' deja' : '') + '"><button data-act="pil-coche" data-r="' + r.id + '" aria-pressed="' + !!c + '"><b>' + nomHtml(r) + '</b><span>' + esc(c ? (c.sem > 1 ? c.sem + ' semaines, à partir du ' + jj(c.du) : 'Dans la caisse, ' + semTexte(c.du)) : texteStatut(e)) + '</span></button>' + (c ? '<button class="pil-plus" data-act="pil-plus" data-r="' + r.id + '" aria-label="Ajouter une semaine">+</button>' : '') + '</div>';
+    }).join('') + '</div></div><div class="op-pied"><button class="gros depot" data-act="pil-fini">' + Object.keys(o.pil).length + ' pilulier(s) dans la caisse : continuer</button></div>';
+}
+function coche(id) {
+  const o = S.op, e = statutPil(id, semaineVue());
+  if (o.pil[id]) delete o.pil[id];
+  else {
+    if (e && e.s !== 'PLUS_TARD' && !confirm(nomRes(id) + ' : ' + texteStatut(e) + '. Ajouter quand même un pilulier ?')) return;
+    o.pil[id] = { du: semaineVue(), sem: 1 };
+  }
+  garderDefil(cocherPil);
+}
+function garderDefil(f) { const z = $('.cais'), y = z ? z.scrollTop : 0; f(); const n = $('.cais'); if (n) n.scrollTop = y; }
+/* liste des résidents */
+function lireNoms(t) {
+  const vus = new Set();
+  return t.split(/\r?\n/).map((l) => {
+    if (l.split(/\t|;/).some((x) => /^(nom|prénom|nom\/prénom)$/i.test(x.trim()))) return '';   // ligne de titres
+    const c = l.split(/\t|;/).map((x) => x.trim()).filter((x) => x && !/\d/.test(x) && !/^(n[ée]+(\(e\))? le.*|en résidence|nom|prénom|nom\/prénom|statut)$/i.test(x));
+    return (c.length > 1 && l.split(/\t|;/)[0].trim() === c[0] ? c[0] + ' ' + c[1] : c[0] || '').replace(/\s+/g, ' ').slice(0, 50);
+  }).filter((n) => n.length > 2 && !vus.has(simple(n)) && vus.add(simple(n)));
+}
+function gererHtml(R) {
+  return '<h3>Résidents de ' + esc(S.pilSt) + '</h3><p class="aide">Les noms restent sur cet appareil : ni Google ni les mails ne les reçoivent.</p>' +
+    '<label for="res-t">Ajouter des résidents</label><textarea class="champ" id="res-t" rows="6" spellcheck="false" autocorrect="off" placeholder="Colle ici les colonnes Nom et Prénom d\'Excel, ou tape un résident par ligne."></textarea>' +
+    '<div class="rang2"><button class="secondaire plein" data-act="res-ajouter">Ajouter</button>' + (R.length ? '<button class="secondaire" data-act="res-fini">Retour au suivi</button>' : '') + '</div>' +
+    '<h3>Tes autres appareils</h3><p class="aide">Crée la liste sur un seul appareil, puis transmets-la aux autres : les numéros doivent être les mêmes partout.</p><div class="rang2">' + (tousResidents().length ? '<button class="secondaire" data-act="res-montrer">Transmettre ma liste</button>' : '') + '<button class="secondaire" data-act="scanner-config">Recevoir une liste</button></div><div id="res-qr"></div>' +
+    (R.length ? '<h3>' + R.length + ' résident(s)</h3>' + R.map((r) => '<div class="res-l"><span><b>' + nomHtml(r) + '</b> <span class="aide">' + r.id + '</span></span><button class="lien" data-act="res-retirer" data-r="' + r.id + '">Retirer</button></div>').join('') : '');
+}
+function ajouterResidents() {
+  const T = tousResidents(), noms = lireNoms($('#res-t').value).filter((n) => !T.some((r) => r.st === S.pilSt && simple(r.nom) === simple(n)));
+  if (!noms.length) return toast('Aucun nouveau nom', 'info', 'Vérifie le texte collé, ou ces résidents sont déjà dans la liste.');
+  if (!confirm('Ajouter ' + noms.length + ' résident(s) à ' + S.pilSt + ' ?\n\n' + noms.slice(0, 5).join('\n') + (noms.length > 5 ? '\n…' : ''))) return;
+  const L = (lettreDe(S.pilSt).toUpperCase().match(/[A-Z]/) || ['R'])[0], compteur = store.get('resN', {});
+  noms.forEach((nom) => { compteur[L] = (compteur[L] || 0) + 1; T.push({ id: L + String(compteur[L]).padStart(2, '0'), nom, st: S.pilSt }); });   // un numéro n'est jamais réutilisé
+  store.set('resN', compteur); store.set('residents', T); rendrePiluliers();
+  toast(noms.length + ' résident(s) ajouté(s)', 'ok');
+}
+let resT = 0;
+function montrerResidents() {
+  const T = tousResidents(), P = [], v = Date.now(); for (let i = 0; i < T.length; i += 8) P.push(T.slice(i, i + 8));
+  const st = [...new Set(T.map((r) => r.st))]; let k = 0; clearInterval(resT);
+  const voir = () => {
+    const z = $('#res-qr'); if (!z) { clearInterval(resT); return; }
+    const h = new Map(); h.set(ZXing.EncodeHintType.CHARACTER_SET, 'UTF-8');
+    const svg = new ZXing.BrowserQRCodeSvgWriter().write(JSON.stringify({ t: 'cp-res', v, k, n: P.length, s: st, c: store.get('resN', {}), l: P[k].map((r) => [r.id, r.nom, st.indexOf(r.st)]) }), 340, 340, h); svg.setAttribute('viewBox', '0 0 340 340');
+    z.innerHTML = '<div class="qr-carte"><p>Code ' + (k + 1) + ' sur ' + P.length + ', il défile tout seul.<br>Sur l\'autre appareil : Piluliers, « Gérer la liste », « Recevoir une liste ».</p></div>'; z.firstChild.prepend(svg); k = (k + 1) % P.length;
+  };
+  voir(); resT = setInterval(voir, 2500);
+}
+function residentsLus(j) {
+  if (!S.resLu || S.resLu.v !== j.v) S.resLu = { v: j.v, p: {} };
+  S.resLu.p[j.k] = j; const nb = Object.keys(S.resLu.p).length;
+  if (nb < j.n) return scanMsg('Liste reçue : ' + nb + ' sur ' + j.n + '. Continue de viser l\'écran.');
+  const L = Object.values(S.resLu.p).reduce((a, x) => a.concat(x.l.map((r) => ({ id: r[0], nom: r[1], st: x.s[r[2]] }))), []);
+  arreterScan(); S.op.step = 'fin';
+  if (!tousResidents().length || confirm('Remplacer la liste de cet appareil par la liste reçue (' + L.length + ' résidents) ?')) { store.set('residents', L); store.set('resN', j.c); toast(L.length + ' résidents reçus', 'ok'); }
+  S.resLu = null; S.pilGerer = false; fermerOp(); allerVue('piluliers');
+}
+
+/* — contrôle par les photos — */
+const cachePhotos = new Map();
+function ouvrirPhotos(caisse) {
+  S.op = { type: 'PHOTOS', step: 'photos', photos: [], envoi: false, liste: [], i: -1, f: { caisse: caisse || '', plomb: '', jour: '' } };
+  $('#op-fermer').textContent = 'Fermer'; $('#op-titre').textContent = 'Contrôle par les photos'; $('#op').hidden = false;
+  chercherPhotos(!!caisse);
+}
+async function chercherPhotos(ouvrir) {
+  const o = S.op, tour = o.tour = (o.tour || 0) + 1; o.i = -1;
+  $('#op-sous').textContent = 'Cherche par caisse, plomb ou date';
+  $('#op-corps').innerHTML = '<div class="cais"><div class="ph-filtres"><label>Caisse<input class="champ" id="ph-caisse" inputmode="numeric" maxlength="3" placeholder="13" value="' + esc(o.f.caisse) + '"></label>' +
+    '<label>Plomb<input class="champ" id="ph-plomb" maxlength="12" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="n-y-c" value="' + esc(o.f.plomb) + '"></label>' +
+    '<label>Date<input class="champ" id="ph-jour" type="date" value="' + esc(o.f.jour) + '"></label></div>' +
+    '<div class="rang2"><button class="secondaire plein" data-act="ph-chercher">Chercher</button><button class="secondaire" data-act="ph-vider">Tout effacer</button></div><div id="ph-res"><div class="vide">Recherche…</div></div></div>';
+  const r = await appel('historique', o.f, 40000);
+  if (S.op !== o || o.tour !== tour) return;
+  const z = $('#ph-res');
+  if (!r.ok) { z.innerHTML = '<div class="alerte">' + esc(r.erreur === 'Action inconnue.' ? 'Le serveur n\'est pas à jour : remplace Code.gs et republie-le.' : r.erreur) + '</div>'; return; }
+  o.liste = r.mouvements;
+  if (!o.liste.length) { z.innerHTML = '<div class="vide">Aucun dépôt ni reprise ne correspond.</div>'; return; }
+  if (ouvrir) return voirMouvement(0);
+  z.innerHTML = (r.avant ? '<div class="bandeau">Aucun mouvement ce jour-là. Voici le dernier avant cette date.</div>' : '<p class="aide" style="margin-top:14px">' + (r.total > o.liste.length ? 'Les ' + o.liste.length + ' plus récents sur ' + r.total : r.total + ' mouvement' + (r.total > 1 ? 's' : '')) + '</p>') +
+    o.liste.map((m, i) => '<button class="ph-ligne" data-act="ph-voir" data-i="' + i + '"><span class="nc">N' + m.caisse + '</span><span class="ou"><b>' + esc(OPS[m.op]) + ' · ' + esc(m.structure) + '</b><span>' + esc(dateFr(m.date)) + (m.plomb ? ' · plomb ' + esc(m.plomb) : '') + '</span></span><span class="aide">' + (m.photos ? m.photos + ' photo' + (m.photos > 1 ? 's' : '') : 'sans photo') + '</span></button>').join('');
+}
+const dateFr = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2}) (.*)$/.exec(d); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' à ' + m[4] : d; };
+async function chargerPhotos(m) {
+  if (!m || !m.photos) return { ok: true, photos: [] };
+  if (cachePhotos.has(m.id)) return cachePhotos.get(m.id);
+  const r = await appel('photos', { id: m.id }, 60000);
+  if (r.ok) { if (cachePhotos.size > 12) cachePhotos.delete(cachePhotos.keys().next().value); cachePhotos.set(m.id, r); }
+  return r;
+}
+async function voirMouvement(i) {
+  const o = S.op, m = o.liste[i]; if (!m) return; o.i = i;
+  $('#op-sous').textContent = 'Touche une photo pour l\'agrandir';
+  $('#op-corps').innerHTML = '<div class="cais"><div class="cais-tete"><div class="num">N' + m.caisse + '</div><div class="cais-meta">' + esc(OPS[m.op]) + ' · ' + esc(m.structure) + '<small>' + esc(dateFr(m.date)) + '</small>' + (m.plomb ? '<small>Plomb <b>' + esc(m.plomb) + '</b></small>' : '') + '</div></div><div id="ph-photos" class="ph-photos"><div class="vide">Chargement des photos…</div></div></div>' +
+    '<div class="op-pied"><div class="rang2" style="margin:0;flex-wrap:nowrap"><button class="secondaire" style="flex:1" data-act="ph-voir" data-i="' + (i + 1) + '"' + (o.liste[i + 1] ? '' : ' disabled') + '>Plus ancien</button><button class="secondaire" style="flex:1" data-act="ph-voir" data-i="' + (i - 1) + '"' + (i > 0 ? '' : ' disabled') + '>Plus récent</button></div><button class="secondaire plein" data-act="ph-liste">Chercher une autre date ou un plomb</button></div>';
+  const r = await chargerPhotos(m);
+  if (S.op !== o || o.i !== i) return;
+  const z = $('#ph-photos');
+  if (!r.ok) { z.innerHTML = '<div class="alerte">' + esc(r.erreur) + '</div>'; return; }
+  z.innerHTML = r.photos.length ? r.photos.map((x, k) => '<button data-act="ph-zoom" aria-label="Agrandir la photo ' + (k + 1) + '"><img alt="Photo ' + (k + 1) + ' de la caisse N' + m.caisse + '" src="data:' + (/^image\/[\w.+-]+$/.test(x.type) ? x.type : 'image/jpeg') + ';base64,' + esc(x.b64) + '"></button>').join('') : '<div class="vide">' + (m.photos ? 'Les photos ont été supprimées de Google Drive.' : 'Aucune photo pour ce mouvement.') + '</div>';
+  chargerPhotos(o.liste[i + 1]);
+}
+function zoomPhoto(b) {
+  const d = document.createElement('div'); d.className = 'ph-zoom'; d.innerHTML = '<div></div><button class="secondaire">Fermer</button>';
+  const im = $('img', b).cloneNode(); d.firstChild.appendChild(im);
+  im.addEventListener('click', () => im.classList.toggle('x2')); d.lastChild.addEventListener('click', () => d.remove());
+  document.body.appendChild(d);
+}
+
+/* — inventaire de la pharmacie : lecture en continu puis bilan — */
+function majInventaire() {
+  const z = $('#inv-liste'); if (!z) return;
+  const L = S.op.vues;
+  z.innerHTML = L.length ? '<b>' + L.length + (L.length > 1 ? ' caisses comptées' : ' caisse comptée') + '</b> <span class="aide">(touche un numéro pour le retirer)</span><div class="inv-puces">' +
+    L.slice().sort((a, b) => a.n - b.n).map((x) => '<button class="puce" data-act="inv-retirer" data-n="' + x.n + '" aria-label="Retirer N' + x.n + '">N' + x.n + '</button>').join('') + '</div>' :
+    '<span class="aide">Aucune caisse comptée pour l\'instant.</span>';
+  $('#inv-fin').disabled = !L.length;
+}
+function compterCaisse(n, saisie) {
+  const o = S.op;
+  if (o.vues.some((x) => x.n === n)) return scanMsg('N' + n + ' est déjà comptée.');
+  o.vues.push({ n, s: saisie });
+  store.set('inventaire', { ts: Date.now(), vues: o.vues });
+  if (navigator.vibrate) navigator.vibrate(40);
+  majInventaire(); scanMsg('N' + n + ' comptée. Passe à la suivante.');
+  const m = $('#scan-msg'); if (m) m.classList.add('vu');
+}
+async function bilanInventaire() {
+  const o = S.op; if (!o || !o.vues.length) return;
+  arreterScan(); o.step = 'bilan';
+  $('#op-corps').innerHTML = '<div class="vide">Lecture de l\'état des caisses…</div>';
+  const r = await rafraichirEtat();
+  if (S.op !== o || o.step !== 'bilan') return;
+  const PH = pharmacie(), e = store.get('etat', null);
+  const vues = o.vues.map((x) => x.n).sort((a, b) => a - b);
+  const revenues = vues.map((n) => ({ n, p: lieuProbable(n) })).filter((x) => x.p && !x.p.inconnue && x.p.lieu !== PH);
+  const nouvelles = vues.filter((n) => { const p = lieuProbable(n); return p && p.inconnue; });
+  o.absentes = ((e && e.caisses) || []).map((c) => c.caisse).filter((n) => vues.indexOf(n) < 0 && (lieuProbable(n) || {}).lieu === PH);
+  $('#op-sous').textContent = 'Vérifie, puis enregistre';
+  const lieux = [INCONNU].concat(structures().map((s) => s.nom));
+  let h = '<div class="cais">';
+  if (!r.ok) h += '<div class="alerte"><b>État non actualisé.</b> Le serveur ne répond pas : ce bilan se base sur le dernier état connu de cet appareil.</div>';
+  h += '<h2>' + vues.length + (vues.length > 1 ? ' caisses présentes' : ' caisse présente') + '</h2><div class="inv-puces">' + vues.map((n) => '<span class="puce">N' + n + '</span>').join('') + '</div>';
+  if (revenues.length) h += '<h3>Revenues sans reprise enregistrée</h3><p class="aide">Elles seront remises à la pharmacie.</p>' + revenues.map((x) => '<div class="anom"><b>N' + x.n + '</b> était notée : ' + esc(x.p.lieu) + '</div>').join('');
+  if (nouvelles.length) h += '<h3>Nouvelles dans le registre</h3><p>' + nouvelles.map((n) => 'N' + n).join(', ') + '</p>';
+  if (o.absentes.length) {
+    h += '<h3>Notées à la pharmacie, mais pas scannées</h3><p class="aide">Indique où elles sont. Si tu ne sais pas, laisse « ' + INCONNU + ' ». Si l\'une d\'elles est bien là, reprends le scan.</p>';
+    o.absentes.forEach((n) => {
+      h += '<label class="inv-abs">N' + n + '<select class="champ" data-abs="' + n + '">' + lieux.map((l) => '<option' + ((o.choix[n] || INCONNU) === l ? ' selected' : '') + '>' + esc(l) + '</option>').join('') + '</select></label>';
+    });
+  } else h += '<p style="margin-top:16px">Aucune caisse ne manque à la pharmacie.</p>';
+  h += '</div><div class="op-pied"><button class="secondaire" data-act="scan">Reprendre le scan</button><button class="gros depot" data-act="inv-valider">Enregistrer l\'inventaire</button></div>';
+  $('#op-corps').innerHTML = h;
+  $('#op-corps').querySelectorAll('[data-abs]').forEach((x) => x.addEventListener('change', () => { o.choix[x.dataset.abs] = x.value; }));
+}
+async function validerInventaire() {
+  const o = S.op; if (!o || o.envoi) return; o.envoi = true;
+  const it = { id: uuid(), op: 'INVENTAIRE', structure: pharmacie(), vues: o.vues, autres: o.absentes.map((n) => ({ n, lieu: o.choix[n] || INCONNU })),
+    ts: Date.now(), photos: [], statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil() };
+  await fileAjouter(it);
+  store.set('inventaire', null);
+  fermerOp(); majBadges(); allerVue('etat');
+  toast('Inventaire en cours d\'envoi', 'info'); traiterFile();
 }
 function scanMsg(t, err) { const m = $('#scan-msg'); if (m) { m.textContent = t; m.className = 'scan-msg' + (err ? ' err' : ''); } }
 const FORMATS_CODES = () => {
@@ -750,11 +1063,13 @@ function surScan(texte) {
     S.dernierScan = { t: texte, at: now };
     return scanMsg('Code non reconnu : ' + String(texte).slice(0, 24) + '. Vise le code de la caisse.', true);
   }
+  if (S.op.type === 'INVENTAIRE') return compterCaisse(n, 'S');
   if (navigator.vibrate) navigator.vibrate(40);
   arreterScan(); S.op.numero = n; S.op.saisie = 'S'; etapeCaisse();
 }
 async function configLue(texte) {
   let j = null; try { j = JSON.parse(texte); } catch (e) { /* ce n'est pas notre code */ }
+  if (j && j.t === 'cp-res') return residentsLus(j);
   if (!j || j.t !== 'caisses-config' || !urlValide(j.u) || !j.c) {
     const now = Date.now();
     if (S.dernierScan.t === texte && now - S.dernierScan.at < 3000) return;
@@ -782,6 +1097,7 @@ async function scanDepuisPhoto(file) {
     if (!texte) throw new Error('aucun code');
     const n = lireNumero(texte);
     if (n === null) return scanMsg('Code non reconnu sur la photo. Réessaie ou saisis le numéro.', true);
+    if (S.op.type === 'INVENTAIRE') return compterCaisse(n, 'S');
     arreterScan(); S.op.numero = n; S.op.saisie = 'S'; etapeCaisse();
   } catch (e) { scanMsg('Aucun code lisible sur la photo. Réessaie ou saisis le numéro.', true); }
   finally { URL.revokeObjectURL(url); }
@@ -810,14 +1126,15 @@ function majManuel() {
 function validerNum() {
   const v = parseInt($('#num').value, 10);
   if (!(v > 0 && v < 1000)) return;
+  if (S.op.type === 'INVENTAIRE') { etapeScan(); return compterCaisse(v, 'M'); }
   S.op.numero = v; S.op.saisie = 'M'; etapeCaisse();
 }
 
 /* — caisse lue : photos, plomb, envoi — */
-function etapeCaisse() {
-  const o = S.op; o.step = 'caisse'; o.photos = [];
+function etapeCaisse(garder) {
+  const o = S.op; o.step = 'caisse';
+  if (!garder) { o.photos = []; o.pil = {}; if (o.type === 'DEPOT') o.plomb = genPlomb(); }
   const n = o.numero;
-  if (o.type === 'DEPOT') o.plomb = genPlomb();
   $('#op-sous').textContent = o.type === 'CORRECTION' ? 'Choisis où se trouve la caisse' : (o.type === 'DEPOT' ? 'Note le plomb, prends 2 photos' : 'Prends 1 photo');
   const alertes = controles(o.type, n, o.structure);
   const nbPhotos = o.type === 'DEPOT' ? 2 : (o.type === 'REPRISE' ? 1 : 0);
@@ -830,8 +1147,12 @@ function etapeCaisse() {
     h += '<div class="plomb-bloc"><div class="sceau" id="sceau">' + esc(o.plomb) + '</div><div><p>Code du plomb à noter</p>' +
       '<button class="secondaire" data-act="autre-code">Autre code</button></div></div>';
   }
+  if (o.type === 'DEPOT' && residents(o.structure).length) {
+    const nb = Object.keys(o.pil).length, reste = aRemettre(o.structure, semaineVue()).filter((r) => !o.pil[r.id]).length;
+    h += '<button class="gros neutre pil-btn" data-act="pil-cocher"><span>Piluliers dans cette caisse : ' + nb + '<small>' + (reste ? reste + ' encore à remettre pour la ' + esc(semTexte(semaineVue())) : 'Tous remis pour la ' + esc(semTexte(semaineVue()))) + '</small></span></button>';
+  }
   if (o.type === 'CORRECTION') {
-    const lieux = [pharmacie()].concat(structures().map((s) => s.nom));
+    const lieux = [pharmacie()].concat(structures().map((s) => s.nom), [INCONNU]);
     h += '<p class="aide">La correction met à jour le registre. Aucun mail n\'est envoyé.</p><div class="lieux" id="lieux">' +
       lieux.map((l) => '<button data-act="lieu" data-l="' + esc(l) + '" aria-pressed="false">' + esc(l) + '</button>').join('') + '</div>';
   } else {
@@ -840,6 +1161,7 @@ function etapeCaisse() {
   h += '</div><div class="op-pied"><button class="gps attente" id="gps" data-act="gps"><i></i><span>Position en cours…</span></button>' +
     '<button class="gros ' + (o.type === 'REPRISE' ? 'reprise' : (o.type === 'DEPOT' ? 'depot' : 'neutre')) + '" id="envoyer" data-act="envoyer" disabled>Envoyer</button></div>';
   $('#op-corps').innerHTML = h;
+  if (garder) majPhotos();
   majGps(); majEnvoyer();
 }
 // L'état peut arriver après l'affichage de la caisse (réseau lent) : on recalcule alors l'alerte.
@@ -936,7 +1258,8 @@ async function envoyer() {
   const it = {
     id: uuid(), op: o.type, structure: o.type === 'CORRECTION' ? o.lieuCorr : o.structure, numero: o.numero,
     plomb: o.type === 'DEPOT' ? o.plomb : '', saisie: o.saisie, lat: p ? p.lat : null, lon: p ? p.lon : null,
-    ts: Date.now(), photos: o.photos.filter(Boolean).map((x) => x.b64), statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil()
+    ts: Date.now(), photos: o.photos.filter(Boolean).map((x) => x.b64), statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil(),
+    piluliers: Object.keys(o.pil || {}).map((r) => ({ r, du: o.pil[r].du, sem: o.pil[r].sem }))
   };
   await fileAjouter(it);
   fermerOp(); majBadges();
@@ -948,30 +1271,38 @@ async function envoyer() {
 /* ═════════════ État des caisses ═════════════ */
 function rendreEtat() {
   const v = $('#v-etat'); const e = store.get('etat', null);
-  if (!cfg().url) { v.innerHTML = '<h2>Caisses</h2><p class="aide">Renseigne d\'abord les réglages.</p>'; return; }
-  if (!e) { v.innerHTML = '<h2>Caisses</h2><div class="vide">Chargement de l\'état…</div>'; return; }
+  if (!cfg().url) { v.innerHTML = '<h2>État des lieux</h2><p class="aide">Renseigne d\'abord les réglages.</p>'; return; }
+  if (!e) { v.innerHTML = '<h2>État des lieux</h2><div class="vide">Chargement de l\'état…</div>'; return; }
   const PH = e.pharmacie || 'Pharmacie';
   const lieux = [PH].concat((e.structures || []).map((s) => s.nom));
   (e.caisses || []).forEach((c) => { if (lieux.indexOf(c.lieu) < 0) lieux.push(c.lieu); });
   const compte = (l) => (e.caisses || []).filter((c) => c.lieu === l).length;
-  let h = '<h2>Caisses</h2>';
+  let h = '<h2>État des lieux</h2><p class="aide">Où se trouve chaque caisse. Touche une caisse pour voir son parcours.</p>';
   const att = S.file.length;
   if (att) h += '<div class="bandeau">' + att + ' mouvement' + (att > 1 ? 's' : '') + ' en attente d\'envoi : cet état ne les compte pas encore.</div>';
+  h += '<button class="gros neutre" data-act="debut" data-op="INVENTAIRE"><span>Inventaire de la pharmacie<small>' +
+    (e.inventaire ? 'Dernier : ' + esc(fmtDate(e.inventaire)) : 'Scanne toutes les caisses présentes') + '</small></span></button>';
+  h += '<button class="secondaire" style="width:100%;margin-top:10px" data-act="ph-ouvrir">Contrôler les photos par caisse, plomb ou date</button>';
   h += '<div class="tuiles">';
+  const teinte = (l) => (l === PH ? '#66727a' : (l === INCONNU ? '#b3261e' : couleurDe(l)));
   lieux.forEach((l) => {
-    h += '<button class="tuile" data-act="filtre" data-l="' + esc(l) + '" aria-pressed="' + (S.filtre === l) + '" style="--c:' + esc(l === PH ? '#66727a' : couleurDe(l)) + '"><div class="n">' + compte(l) + '</div><div class="l">' + esc(l) + '</div></button>';
+    h += '<button class="tuile" data-act="filtre" data-l="' + esc(l) + '" aria-pressed="' + (S.filtre === l) + '" style="--c:' + esc(teinte(l)) + '"><div class="n">' + compte(l) + '</div><div class="l">' + esc(l) + '</div></button>';
   });
   h += '</div>';
-  const liste = (e.caisses || []).filter((c) => !S.filtre || c.lieu === S.filtre);
-  if (!liste.length) h += '<div class="vide">Aucune caisse ici.</div>';
-  liste.forEach((c) => {
-    const derniere = c.anomalies && c.anomalies.length ? c.anomalies[c.anomalies.length - 1] : null;
-    const anomRecente = derniere && derniere.date === c.depuis;
-    h += '<details class="ligne-caisse"><summary><span class="nc">N' + c.caisse + '</span><span class="ou"><b>' + esc(c.lieu) + '</b><span>' +
-      esc(fmtJours(c.jours) + ' · ' + fmtDate(c.depuis)) + (c.plomb ? ' · plomb ' + esc(c.plomb) : '') + '</span></span>' +
-      (c.sejourLong ? '<span class="badge long">Séjour long</span>' : '') + (anomRecente ? '<span class="badge">À vérifier</span>' : '') + '</summary>';
-    h += '<ul class="histo">' + (c.historique || []).map((x) =>
-      '<li><b>' + esc(fmtDate(x.date)) + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + '</li>').join('') + '</ul></details>';
+  lieux.filter((l) => !S.filtre || l === S.filtre).forEach((l) => {
+    const liste = (e.caisses || []).filter((c) => c.lieu === l);
+    if (!liste.length && !S.filtre) return;
+    h += '<h3 class="lieu-titre" style="--c:' + esc(teinte(l)) + '">' + esc(l) + (pointDe(l) !== l ? ' <span class="aide">(passe par ' + esc(pointDe(l)) + ')</span>' : '') + '</h3>';
+    if (!liste.length) h += '<div class="vide">Aucune caisse ici.</div>';
+    liste.forEach((c) => {
+      const derniere = c.anomalies && c.anomalies.length ? c.anomalies[c.anomalies.length - 1] : null;
+      const anomRecente = derniere && derniere.date === c.depuis;
+      h += '<details class="ligne-caisse"><summary><span class="nc">N' + c.caisse + '</span><span class="ou"><b>' + esc(fmtJours(c.jours).replace(/^a/, 'A').replace(/^d/, 'D')) + '</b><span>' +
+        esc(fmtDate(c.depuis)) + (c.plomb ? ' · plomb ' + esc(c.plomb) : '') + '</span></span>' +
+        (c.sejourLong ? '<span class="badge long">Séjour long</span>' : '') + (anomRecente ? '<span class="badge">À vérifier</span>' : '') + '</summary>';
+      h += '<div style="padding:0 12px 10px"><button class="secondaire" data-act="ph-ouvrir" data-n="' + c.caisse + '">Voir les photos de N' + c.caisse + '</button></div><ul class="histo">' + (c.historique || []).map((x) =>
+        '<li><b>' + esc(fmtDate(x.date)) + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + '</li>').join('') + '</ul></details>';
+    });
   });
   if (e.anomalies && e.anomalies.length) {
     h += '<h3>Incohérences relevées</h3>';
@@ -995,7 +1326,7 @@ function rendreEnvois() {
     h += '<p class="aide">Ces mouvements sont gardés sur l\'iPhone jusqu\'à leur envoi.</p>';
     f.forEach((it) => {
       const st = { attente: ['En attente de connexion', 'att'], envoi: ['Envoi en cours…', ''], mailko: ['Enregistré, mail non parti', 'err'], refuse: ['Refusé par le serveur', 'err'] }[it.statut] || ['', ''];
-      h += '<div class="envoi"><div class="l1"><span><span class="nc">N' + it.numero + '</span> · ' + esc(OPS[it.op]) + ' · ' + esc(it.structure) + '</span><span>' + esc(fmtTs(it.ts)) + '</span></div>' +
+      h += '<div class="envoi"><div class="l1"><span><span class="nc">' + esc(nomMvt(it)) + '</span> · ' + esc(it.structure) + '</span><span>' + esc(fmtTs(it.ts)) + '</span></div>' +
         '<div class="st ' + st[1] + '">' + esc(st[0]) + (it.erreur && it.statut !== 'envoi' ? ' : ' + esc(it.erreur) : '') + '</div>' +
         '<div class="btns">' + (it.statut !== 'envoi' && it.statut !== 'refuse' ? '<button class="secondaire plein" data-act="reessayer" data-id="' + esc(it.id) + '">' + (it.statut === 'mailko' ? 'Renvoyer le mail' : 'Envoyer maintenant') + '</button>' : '') +
         (it.statut === 'refuse' || it.statut === 'mailko' || it.statut === 'attente' ? '<button class="secondaire danger" data-act="supprimer" data-id="' + esc(it.id) + '">Supprimer</button>' : '') + '</div></div>';
@@ -1005,7 +1336,7 @@ function rendreEnvois() {
   if (hist.length) {
     h += '<h3>Derniers envois réussis</h3>';
     hist.slice(0, 15).forEach((x) => {
-      h += '<div class="anom"><b>N' + x.numero + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + '<br><span class="aide">' + esc(fmtTs(x.ts)) +
+      h += '<div class="anom"><b>' + esc(nomMvt(x)) + '</b> · ' + esc(x.structure) + '<br><span class="aide">' + esc(fmtTs(x.ts)) +
         (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + (x.mail ? ' · mail ' + (x.mail === 'TEST' ? 'de test' : 'envoyé') : '') + '</span></div>';
     });
   }
@@ -1025,7 +1356,7 @@ function rendreReglages() {
     '<h3>Configurer un autre appareil</h3><p class="aide">Évite de retaper l\'adresse et le code : installe l\'appli sur l\'autre appareil, ouvre-la depuis son icône, touche « Scanner un code de configuration » et vise le code affiché ici.</p>' +
     '<div class="rang2"><button class="secondaire" data-act="montrer-config">Afficher mon code de configuration</button>' +
     '<button class="secondaire" data-act="scanner-config">Scanner un code de configuration</button></div><div id="r-qr"></div>' +
-    '<h3>À propos</h3><p class="aide">Version 3. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
+    '<h3>À propos</h3><p class="aide">Version 6. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
 }
 let qrT = 0;
 function montrerConfig() {
@@ -1033,7 +1364,7 @@ function montrerConfig() {
   if (!c.url || !c.code) { box.innerHTML = '<p class="aide">Enregistre d\'abord l\'adresse du serveur et le code secret.</p>'; return; }
   try {
     const txt = JSON.stringify({ t: 'caisses-config', u: c.url, c: c.code });
-    const svg = new ZXing.BrowserQRCodeSvgWriter().write(txt, 320, 320);
+    const svg = new ZXing.BrowserQRCodeSvgWriter().write(txt, 320, 320); svg.setAttribute('viewBox', '0 0 320 320');
     box.innerHTML = '<div class="qr-carte"></div>';
     const carte = box.firstChild; carte.appendChild(svg);
     carte.insertAdjacentHTML('beforeend', '<p><b>Ce code contient ton code secret.</b> Montre-le seulement à tes propres appareils.</p><button class="secondaire" data-act="cacher-config">Masquer</button>');
@@ -1062,7 +1393,12 @@ const ACTIONS = {
   structure: (b) => { store.set('tour', b.dataset.nom); rendreTournee(); },
   changer: () => { store.set('tour', ''); rendreTournee(); },
   debut: (b) => debutOp(b.dataset.op),
-  annuler: () => { if (S.op && S.op.step === 'caisse' && (S.op.photos.length) && !confirm('Abandonner cette opération ? Les photos seront perdues.')) return; fermerOp(); },
+  annuler: () => {
+    if (S.op && S.op.type === 'INVENTAIRE' && S.op.vues.length) {
+      if (confirm('Abandonner cet inventaire ? Le comptage sera effacé. (Pour faire une pause, ferme simplement l\'appli : il est conservé 12 heures.)')) { store.set('inventaire', null); fermerOp(); }
+      return;
+    }
+    if (S.op && (S.op.step === 'caisse' || S.op.step === 'piluliers') && (S.op.photos.length || Object.keys(S.op.pil || {}).length) && !confirm('Abandonner cette opération ? Les photos et les coches seront perdues.')) return; fermerOp(); },
   manuel: () => etapeManuel(),
   scan: () => etapeScan(),
   'scan-photo': () => $('#fichier-scan').click(),
@@ -1089,6 +1425,32 @@ const ACTIONS = {
   supprimer: async (b) => {
     if (!confirm('Supprimer ce mouvement ? Il ne sera jamais envoyé.')) return;
     await fileRetirer(b.dataset.id); majBadges(); rendreEnvois();
+  },
+  'pil-st': (b) => { S.pilSt = b.dataset.l; S.pilQ = ''; rendrePiluliers(); },
+  'pil-sem': (b) => { S.sem = plusSem(semaineVue(), +b.dataset.d); if (S.op) cocherPil(); else rendrePiluliers(); },
+  'pil-gerer': () => { S.pilGerer = true; rendrePiluliers(); $('main').scrollTop = 0; },
+  'pil-fiche': (b) => fichePil(b.dataset.r),
+  'pil-noter': (b) => noterPil(b.dataset.s, +b.dataset.n),
+  'pil-photos': (b) => { ouvrirPhotos(''); S.op.f.plomb = b.dataset.p; chercherPhotos(true); },
+  'pil-cocher': () => cocherPil(),
+  'pil-coche': (b) => coche(b.dataset.r),
+  'pil-plus': (b) => { const c = S.op.pil[b.dataset.r]; c.sem = c.sem % 4 + 1; garderDefil(cocherPil); },
+  'pil-fini': () => etapeCaisse(true),
+  'res-ajouter': () => ajouterResidents(),
+  'res-fini': () => { S.pilGerer = false; clearInterval(resT); rendrePiluliers(); },
+  'res-montrer': () => montrerResidents(),
+  'res-retirer': (b) => { if (!confirm('Retirer ' + nomRes(b.dataset.r) + ' de la liste ? Son historique reste dans le registre sous le numéro ' + b.dataset.r + '.')) return; store.set('residents', tousResidents().filter((r) => r.id !== b.dataset.r)); rendrePiluliers(); },
+  'ph-ouvrir': (b) => ouvrirPhotos(b.dataset.n ? parseInt(b.dataset.n, 10) : ''),
+  'ph-chercher': () => { S.op.f = { caisse: $('#ph-caisse').value.replace(/\D/g, ''), plomb: $('#ph-plomb').value.trim(), jour: $('#ph-jour').value }; chercherPhotos(false); },
+  'ph-vider': () => { S.op.f = { caisse: '', plomb: '', jour: '' }; chercherPhotos(false); },
+  'ph-liste': () => chercherPhotos(false),
+  'ph-voir': (b) => voirMouvement(parseInt(b.dataset.i, 10)),
+  'ph-zoom': (b) => zoomPhoto(b),
+  'inv-bilan': () => bilanInventaire(),
+  'inv-valider': () => validerInventaire(),
+  'inv-retirer': (b) => {
+    const n = parseInt(b.dataset.n, 10); if (!confirm('Retirer la caisse N' + n + ' de l\'inventaire ?')) return;
+    S.op.vues = S.op.vues.filter((x) => x.n !== n); store.set('inventaire', { ts: Date.now(), vues: S.op.vues }); majInventaire();
   },
   'enregistrer-reglages': () => enregistrerReglages(),
   'montrer-config': () => montrerConfig(),
