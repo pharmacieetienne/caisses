@@ -1,5 +1,5 @@
 // Service worker : garde l'appli disponible sans réseau (l'envoi des mouvements, lui, attend le réseau).
-const VERSION = 'caisses-v3';
+const VERSION = 'caisses-v6';
 const FICHIERS = ['./', 'index.html', 'zxing.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
