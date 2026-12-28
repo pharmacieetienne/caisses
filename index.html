@@ -267,6 +267,35 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 .pil-sem b{font:700 19px var(--serif)}
 .pil-e{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#dfe5e2;flex:none}
 .pil-e.oui{background:var(--ok);color:#fff}.pil-e.non{background:var(--reprise);color:#fff}
+.fri{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;background:var(--carte);border:1.5px solid var(--trait);border-radius:12px}
+.fri th,.fri td{padding:5px 1px;text-align:center;border-bottom:1px solid var(--trait)}
+.fri th{font-size:11px;letter-spacing:-.03em;position:sticky;top:-1px;background:var(--carte);z-index:1}
+.fri th:first-child,.fri td:first-child{width:32%;text-align:left;padding-left:8px}
+.fri td:first-child b{display:block;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.fri td:first-child small{color:var(--reprise);font-weight:700;font-size:12px}
+.fri .vu{background:#eef2f0}
+.fri tr{cursor:pointer}.fri button{display:block;width:100%;min-height:44px;text-align:left}
+.fc{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:15px;flex:none;border:2px solid transparent}
+.fc.donne{background:#1d4f91;color:#fff}.fc.fait{background:var(--ok);color:#fff}.fc.absent{background:#dfe5e2;color:#101a17}
+.fc.manque{background:var(--reprise);color:#fff}.fc.afaire{border-color:var(--reprise);color:var(--reprise)}.fc.vide{color:#9aa7a2}
+.fri-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0;font-size:14px}.fri-leg>span{display:flex;align-items:center;gap:6px}
+.fl{display:flex;gap:12px;align-items:center;width:100%;text-align:left;min-height:54px;padding:4px 8px;border-radius:10px;position:relative}
+.fl:not(:last-child)::after{content:"";position:absolute;left:21px;top:calc(50% + 15px);height:24px;width:2px;background:var(--trait)}
+.fl.vu{background:var(--carte);outline:2px solid var(--encre)}
+.fl b{display:block}.fl small{font-size:14px;color:var(--texte2)}
+.prod-mode{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.prod-mode .secondaire{padding:0 4px}
+.prod-b{height:16px;border-radius:99px;background:#cfd7d3;overflow:hidden;display:flex;margin:8px 0}
+.prod-b i{display:block;background:var(--ok)}.prod-b i.av{background:#1d4f91}.prod-b i.abs{background:var(--plomb)}
+.prod-c{font:800 30px/1.1 var(--serif);margin:14px 0 0}
+.prod-c small{font:600 16px -apple-system,sans-serif;color:var(--texte2)}
+.prod-ok{background:#e2f1e6;border:2px solid var(--ok);border-radius:12px;padding:10px 12px;margin:10px 0;font-weight:700}
+.pil-e.av{background:#1d4f91;color:#fff}
+.lec{background:var(--carte);border:2px solid var(--reprise);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.lec img{display:block;max-width:100%;border-radius:6px;margin-bottom:8px;border:1px solid var(--trait)}
+.lec select{margin-top:6px}
+.lec p{margin:0 0 6px;font-weight:700}
+.lec-ok{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--trait);min-height:48px}
 .pil-btn{min-height:60px;margin-bottom:12px;font-size:18px}
 .pil-c{display:flex;margin-bottom:8px;border:2px solid var(--trait);border-radius:12px;background:var(--carte);overflow:hidden}
 .pil-c>button:first-child{flex:1;text-align:left;padding:10px 14px;min-height:62px}
@@ -293,6 +322,7 @@ label{display:block;font-weight:700;margin:14px 0 4px}
 .ph-zoom img.x2{width:250%;max-width:none}
 .ph-zoom>button{margin:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
 button:disabled.secondaire{opacity:.4}
+.badge.fixe{background:#dfe5e2;color:#101a17}
 .scan-msg.vu{background:rgba(31,122,56,.95)}
 .lieu-titre{border-left:8px solid var(--c);padding-left:10px}
 .lieu-titre .aide{font:400 14px -apple-system,sans-serif}
@@ -358,6 +388,8 @@ button:disabled.secondaire{opacity:.4}
 </section>
 
 <input type="file" id="fichier-photo" accept="image/*" capture="environment" hidden>
+<input type="file" id="fichier-lecture" accept="image/*" capture="environment" hidden>
+<input type="file" id="fichier-lecture2" accept="image/*" multiple hidden>
 <input type="file" id="fichier-scan" accept="image/*" capture="environment" hidden>
 
 <script src="zxing.min.js"></script>
@@ -370,15 +402,23 @@ button:disabled.secondaire{opacity:.4}
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('cp.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  memo: {},
+  get(k, d) {
+    try {
+      const v = localStorage.getItem('cp.' + k); if (v == null) return d;
+      if (k !== 'etat') return JSON.parse(v);
+      const m = this.memo[k]; if (m && m.v === v) return m.o;   // gros objet, relu très souvent
+      const o = JSON.parse(v); this.memo[k] = { v, o }; return o;
+    } catch (e) { return d; }
+  },
   set(k, v) { try { localStorage.setItem('cp.' + k, JSON.stringify(v)); } catch (e) { /* stockage plein ou bloqué */ } }
 };
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const COULEURS = ['#b4550d', '#1d4f91', '#0e5a4a', '#7a3b8c', '#8a2f45'];
-const OPS = { DEPOT: 'Dépôt', REPRISE: 'Reprise', CORRECTION: 'Correction', INVENTAIRE: 'Inventaire', PILULIER: 'Pilulier' };
+const OPS = { DEPOT: 'Dépôt', REPRISE: 'Reprise', CORRECTION: 'Correction', INVENTAIRE: 'Inventaire', PILULIER: 'Pilulier', PRODUCTION: 'Production' };
 const INCONNU = 'À localiser';
-const nomMvt = (it) => it.op === 'PILULIER' ? 'Pilulier ' + (nomRes(it.r) || it.r) : (it.op === 'INVENTAIRE' ? 'Inventaire · ' + (it.nb || (it.vues || []).length) + ' caisse(s)' : 'N' + it.numero + ' · ' + OPS[it.op].toLowerCase());
+const nomMvt = (it) => it.op === 'PRODUCTION' ? (it.s === 'ANNULE' ? 'Production annulée' : it.lignes.length + ' pilulier(s) préparé(s)') : it.op === 'PILULIER' ? 'Pilulier ' + (nomRes(it.r) || it.r) : (it.op === 'INVENTAIRE' ? 'Inventaire · ' + (it.nb || (it.vues || []).length) + ' caisse(s)' : 'N' + it.numero + ' · ' + OPS[it.op].toLowerCase());
 const pointDe = (nom) => { const x = structures().find((y) => y.nom === nom); return (x && x.point) || nom; };
 const ICONE_PHOTO = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.6"/></svg>';
 
@@ -471,10 +511,11 @@ function rafraichirEtat() {
 async function lireEtatServeur() {
   const r = await appel('etat', {}, 40000);
   if (r.ok) {
-    store.set('etat', r); store.set('structures', r.structures || structures());
+    pointsFixes(r); store.set('etat', r); store.set('structures', r.structures || structures());
     store.set('meta', { test: !!r.test, pharmacie: r.pharmacie || 'Pharmacie' });
     store.set('etatLe', Date.now());
     majPills();
+    if (S.file.some((x) => x.op === 'PRODUCTION' && aEnvoyer(x))) traiterFile();
     if (S.vue === 'etat') rendreEtat();
     if (S.vue === 'piluliers' && !S.op && !['TEXTAREA', 'INPUT'].includes((document.activeElement || {}).tagName)) rendrePiluliers();
     if (S.vue === 'tournee' && !S.op) rendreTournee();
@@ -487,11 +528,13 @@ async function lireEtatServeur() {
 const MAX_AUTO_MAIL = 3;
 function payload(it) {
   if (it.op === 'PILULIER') return { id: it.id, structure: it.structure, r: it.r, du: it.du, sem: it.sem, statut: it.s, ts: it.ts, appareil: it.appareil || '' };
+  if (it.op === 'PRODUCTION') return { id: it.id, lignes: it.lignes, etat: it.s, ts: it.ts, appareil: it.appareil || '' };
   if (it.op === 'INVENTAIRE') return { id: it.id, vues: it.vues, autres: it.autres, ts: it.ts, appareil: it.appareil || '' };
   return { id: it.id, op: it.op, structure: it.structure, numero: it.numero, plomb: it.plomb, saisie: it.saisie, lat: it.lat, lon: it.lon, ts: it.ts, photos: it.photos, piluliers: it.piluliers || [], appareil: it.appareil || '' };
 }
 function aEnvoyer(it) {
   if (it.statut === 'refuse') return false;
+  if (it.op === 'PRODUCTION' && !prodServeur()) return false;   // Code.gs pas encore à jour : on garde sur l'appareil
   if (it.statut === 'mailko' && (it.tentatives || 0) >= MAX_AUTO_MAIL) return false;
   return true;
 }
@@ -504,7 +547,7 @@ async function traiterFile() {
     for (const it of liste) {
       const avant = it.statut;
       it.statut = avant === 'mailko' ? 'mailko' : 'envoi'; majBadges();
-      const r = await appel(it.op === 'PILULIER' ? 'pilulier' : it.op === 'INVENTAIRE' ? 'inventaire' : 'mouvement', payload(it));
+      const r = await appel(it.op === 'PRODUCTION' ? 'production' : it.op === 'PILULIER' ? 'pilulier' : it.op === 'INVENTAIRE' ? 'inventaire' : 'mouvement', payload(it));
       it.tentatives = (it.tentatives || 0) + 1;
       if (r.config || r.reseau || (r.ok === false && !r.definitif)) {
         it.statut = avant === 'mailko' ? 'mailko' : 'attente'; it.erreur = r.erreur || 'Erreur du serveur.';
@@ -512,6 +555,7 @@ async function traiterFile() {
       }
       if (r.ok === false) { it.statut = 'refuse'; it.erreur = r.erreur || 'Refusé par le serveur.'; await fileMaj(it); notifier(it, r); continue; }
       if (r.mailOk === false) { it.statut = 'mailko'; it.erreur = r.erreur || 'Le mail n\'est pas parti.'; await fileMaj(it); notifier(it, r); continue; }
+      if (it.op === 'PRODUCTION') { prodRecue(it); await fileRetirer(it.id); reussi = true; continue; }
       historiser(it, r); reussi = true;
       await fileRetirer(it.id); notifier(it, r);
     }
@@ -617,7 +661,7 @@ function rendreTournee() {
       '<button class="gros reprise" data-act="debut" data-op="REPRISE"><span>Reprise<small>Scan, 1 photo</small></span></button></div>';
     const e = store.get('etat', null);
     if (e && e.caisses) {
-      const ici = e.caisses.filter((c) => c.lieu !== pharmacie() && c.lieu !== INCONNU && pointDe(c.lieu) === pointDe(sel));
+      const ici = e.caisses.filter((c) => !FIXES.includes(c.caisse) && c.lieu !== pharmacie() && c.lieu !== INCONNU && pointDe(c.lieu) === pointDe(sel));
       const melange = structures().filter((x) => pointDe(x.nom) === pointDe(sel)).map((x) => x.nom);
       h += '<div class="chez"><b>' + (melange.length > 1 ? 'À récupérer à ' + esc(pointDe(sel)) + ' : caisses de ' + esc(melange.join(' et ')) : 'Notées chez ' + esc(sel)) + '</b>';
       h += ici.length ? '<div class="puces">' + ici.map((c) => '<span class="puce' + (c.sejourLong ? ' long' : '') + '">N' + c.caisse + (melange.length > 1 ? ' <small>' + esc(lettreDe(c.lieu)) + '</small>' : '') + '</span>').join('') + '</div>'
@@ -648,10 +692,23 @@ function lieuProbable(n) {
   const c = e.caisses.find((x) => x.caisse === n);
   return c ? { lieu: c.lieu, depuis: c.depuis } : { inconnue: true };
 }
+// Caisses qui restent sur place (frigo) : on y dépose, on ne les reprend jamais.
+const FIXES = [17, 18];
+const INEXISTANTES = [16];   // numéro d'essai de mars : masqué partout
+function pointsFixes(e) {
+  e.caisses = (e.caisses || []).filter((c) => !INEXISTANTES.includes(c.caisse));
+  (e.caisses || []).forEach((c) => { if (FIXES.includes(c.caisse)) { c.fixe = true; c.sejourLong = false; c.anomalies = []; } });
+  e.anomalies = (e.anomalies || []).filter((a) => !FIXES.includes(a.caisse) && !INEXISTANTES.includes(a.caisse));
+}
 function controles(op, n, structure) {
   const p = lieuProbable(n); const out = [];
   if (!p || !store.get('etat', null)) return out;
   const PH = pharmacie();
+  if (FIXES.includes(n)) {
+    if (op === 'REPRISE') out.push('N' + n + ' est un frigo fixe : il ne se reprend pas. Vérifie le numéro.');
+    else if (op === 'DEPOT' && !p.inconnue && p.lieu !== PH && p.lieu !== INCONNU && p.lieu !== structure) out.push('N' + n + ' est le frigo fixe de ' + p.lieu + ', pas de ' + structure + '. Vérifie la structure.');
+    return out;
+  }
   if (op === 'DEPOT' && !p.inconnue && p.lieu !== PH && p.lieu !== INCONNU) {
     out.push('La caisse N' + n + ' est notée chez ' + p.lieu + (p.depuis ? ' depuis le ' + fmtDate(p.depuis) : '') + '. Une reprise a peut-être été oubliée.');
   }
@@ -772,8 +829,10 @@ function rendrePiluliers() {
   if (!L.length) { v.innerHTML = '<h2>Piluliers</h2><p class="aide">Renseigne d\'abord les réglages.</p>'; return; }
   if (!L.some((s) => s.nom === S.pilSt)) S.pilSt = (L.find((s) => residents(s.nom).length) || L[0]).nom;
   const R = residents(S.pilSt), sem = semaineVue();
-  let h = '<h2>Piluliers</h2><div class="pil-st">' + L.map((s) => '<button class="secondaire' + (s.nom === S.pilSt ? ' plein' : '') + '" data-act="pil-st" data-l="' + esc(s.nom) + '">' + esc(s.nom) + ' (' + residents(s.nom).length + ')</button>').join('') + '</div>';
+  let h = '<h2>Piluliers</h2>' + modeHtml() + '<div class="pil-st">' + L.map((s) => '<button class="secondaire' + (s.nom === S.pilSt ? ' plein' : '') + '" data-act="pil-st" data-l="' + esc(s.nom) + '">' + esc(s.nom) + ' (' + residents(s.nom).length + ')</button>').join('') + '</div>';
   if (S.pilGerer || !R.length) { v.innerHTML = h + gererHtml(R); return; }
+  if (store.get('pilMode', 'prod') === 'frise') { v.innerHTML = h + friseHtml(R, sem); return; }
+  if (modeProd()) { v.innerHTML = h + prodHtml(R, sem); return; }
   const reste = aRemettre(S.pilSt, sem);
   h += choixSem() + '<input class="champ" id="pil-q" type="search" autocomplete="off" autocorrect="off" placeholder="Chercher un résident" value="' + esc(S.pilQ || '') + '">' +
     '<p style="margin:12px 0"><b>' + (reste.length ? reste.length + ' à remettre' : 'Tout est remis') + '</b> sur ' + R.length + '</p><div id="pil-l"></div>' +
@@ -798,7 +857,7 @@ function fichePil(id) {
   $('#op-corps').innerHTML = '<div class="cais"><div><h3 style="margin-top:0">' + esc(semTexte(sem).replace(/^s/, 'S')) + '</h3><p>' + esc(texteStatut(e)) + '</p>' +
     (e ? '<div class="rang2">' + b('ANNULE', e.sem, 'Annuler cette information') + '</div>' :
       '<p class="aide">Pour un pilulier mis dans une caisse, coche-le pendant le dépôt. Ici, note ce qui s\'est passé autrement.</p><b>Remis hors caisse</b><div class="rang2">' + [1, 2, 3, 4].map((n) => b('REMIS', n, n + (n > 1 ? ' semaines' : ' semaine'))).join('') + '</div><p></p><b>Pas remis cette semaine</b><div class="rang2">' + b('HOSPITALISE', 1, 'Hospitalisé') + b('ABSENT', 1, 'Absent') + b('PLUS_TARD', 1, 'Livré plus tard') + '</div>') +
-    '<h3>Historique</h3>' + (H.length ? H.map((x) => '<div class="anom"><b>' + esc(semTexte(x.du).replace(/^s/, 'S')) + '</b>' + (x.local ? ' <span class="aide">(en attente d\'envoi)</span>' : '') + '<br>' + esc(x.s === 'ANNULE' ? 'Annulé le ' + fmtDate(x.date) : texteStatut(x)) + (x.pl ? '<br><button class="lien" data-act="pil-photos" data-p="' + esc(x.pl) + '">Voir les photos de la caisse</button>' : '') + '</div>').join('') : '<p class="aide">Rien de noté pour l\'instant.</p>') + '</div></div>';
+    prodFiche(id, sem) + friseFiche(r, sem) + '<h3>Historique des remises</h3>' + (H.length ? H.map((x) => '<div class="anom"><b>' + esc(semTexte(x.du).replace(/^s/, 'S')) + '</b>' + (x.local ? ' <span class="aide">(en attente d\'envoi)</span>' : '') + '<br>' + esc(x.s === 'ANNULE' ? 'Annulé le ' + fmtDate(x.date) : texteStatut(x)) + (x.pl ? '<br><button class="lien" data-act="pil-photos" data-p="' + esc(x.pl) + '">Voir les photos de la caisse</button>' : '') + '</div>').join('') : '<p class="aide">Rien de noté pour l\'instant.</p>') + '</div></div>';
 }
 async function noterPil(s, n) {
   const id = S.op.r, r = tousResidents().find((x) => x.id === id), sem = semaineVue(), e = statutPil(id, sem);
@@ -826,6 +885,183 @@ function coche(id) {
   garderDefil(cocherPil);
 }
 function garderDefil(f) { const z = $('.cais'), y = z ? z.scrollTop : 0; f(); const n = $('.cais'); if (n) n.scrollTop = y; }
+/* — production : ce qui est préparé à la pharmacie, avant la remise — */
+const modeProd = () => store.get('pilMode', 'prod') === 'prod';
+const modeHtml = () => '<div class="prod-mode">' + [['prod', 'Production'], ['frise', 'Frise'], ['remise', 'Remise']].map((x) => '<button class="secondaire' + (x[0] === store.get('pilMode', 'prod') ? ' plein' : '') + '" data-act="pil-mode" data-m="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+const prodServeur = () => Array.isArray((store.get('etat', null) || {}).production);
+const dateHeure = (ts) => { const x = new Date(ts); return iso(x) + ' ' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+const lignesProd = (it) => it.lignes.map((x) => ({ date: dateHeure(it.ts), r: x.r, du: x.du, sem: x.sem, s: it.s, id: it.id }));
+function prodRecue(it) { const e = store.get('etat', null); if (e && e.production && !e.production.some((x) => x.id === it.id)) { e.production.push(...lignesProd(it)); store.set('etat', e); } }
+// Dernière information de production, par résident, pour cette semaine.
+function productionDe(sem) {
+  const L = [...((store.get('etat', null) || {}).production || [])], vus = new Set(L.map((x) => x.id)), M = new Map();
+  S.file.forEach((it) => { if (it.op === 'PRODUCTION' && it.statut !== 'refuse' && !vus.has(it.id)) L.push(...lignesProd(it)); });
+  L.map((x, i) => ({ x, i })).sort((a, b) => (a.x.date < b.x.date ? -1 : a.x.date > b.x.date ? 1 : a.i - b.i)).forEach(({ x }) => { if (x.du <= sem && sem < plusSem(x.du, x.sem)) M.set(x.r, x); });
+  M.forEach((x, r) => { if (x.s === 'ANNULE') M.delete(r); });
+  return M;
+}
+// donne : déjà remis à la structure · fait : préparé · absent · manque : rien trouvé, donc oubli possible
+function etatProd(r, sem, P, Q) {
+  const e = statutPil(r.id, sem), p = P.get(r.id);
+  if (e && e.s === 'REMIS') return { c: 'donne', t: 'Déjà donné : r' + texteStatut(e).slice(1) };
+  if (p) return { c: 'fait', t: 'Préparé' + (p.date.slice(0, 10) < plusSem(sem, -1) ? ' en avance' : '') + ' le ' + fmtDate(p.date) + (p.sem > 1 ? ' · ' + p.sem + ' semaines, jusqu\'au ' + finPil(p) : '') };
+  if (e && e.s !== 'PLUS_TARD') return { c: 'absent', t: STATUTS[e.s] || e.s };
+  const q = Q && Q.get(r.id);
+  return { c: 'manque', t: q ? 'Rien pour cette semaine, mais prêt pour la ' + semTexte(q.du) : e ? 'Livré plus tard, pas encore préparé' : 'Aucun pilulier lu' };
+}
+function prodHtml(R, sem) {
+  const P = productionDe(sem), G = { manque: [], donne: [], fait: [], absent: [] };
+  const Q = productionDe(plusSem(sem, 1)); R.forEach((r) => { const x = etatProd(r, sem, P, Q); G[x.c].push([r, x.t]); });
+  const n = R.length, prets = G.fait.length + G.donne.length, l = (k) => (G[k].length / n * 100) + '%', s = (k, un, pl) => G[k].length ? G[k].length + ' ' + (G[k].length > 1 ? pl : un) : '';
+  const autres = structures().filter((x) => x.nom !== S.pilSt && residents(x.nom).length).map((x) => { const m = residents(x.nom).filter((r) => etatProd(r, sem, P).c === 'manque').length; return esc(x.nom) + ' : ' + (m ? m + ' à préparer' : 'complet'); });
+  const liste = (k, titre, signe, cl) => G[k].length ? '<h3>' + titre + ' (' + G[k].length + ')</h3>' + G[k].map(([r, t]) => '<button class="ph-ligne" data-act="pil-fiche" data-r="' + r.id + '"><span class="ou"><b>' + nomHtml(r) + '</b><span>' + esc(t) + '</span></span><span class="pil-e ' + cl + '">' + signe + '</span></button>').join('') : '';
+  return choixSem() + '<p class="prod-c">' + prets + ' <small>sur ' + (n - G.absent.length) + ' piluliers prêts ou déjà donnés</small></p>' +
+    '<div class="prod-b" role="img" aria-label="' + prets + ' sur ' + (n - G.absent.length) + '"><i style="width:' + l('fait') + '"></i><i class="av" style="width:' + l('donne') + '"></i><i class="abs" style="width:' + l('absent') + '"></i></div>' +
+    '<p class="aide" style="margin:0">' + [s('fait', 'préparé', 'préparés'), s('donne', 'déjà donné', 'déjà donnés'), s('absent', 'absent ou hospitalisé', 'absents ou hospitalisés'), s('manque', 'à préparer', 'à préparer')].filter(Boolean).join(' · ') + '</p>' +
+    (G.manque.length ? '' : '<div class="prod-ok">Aucun résident oublié pour la ' + esc(semTexte(sem)) + '.</div>') +
+    '<button class="gros depot" style="margin-top:12px" data-act="lec-ouvrir"><span>Lire les étiquettes<small>Prends les piluliers en photo, l\'appli coche les noms</small></span></button>' +
+    (prodServeur() ? '' : '<p class="aide">Ce suivi reste pour l\'instant sur cet appareil. Pour le partager avec les autres, installe le nouveau Code.gs.</p>') +
+    liste('manque', 'À préparer, ou étiquette non lue', '!', 'non') + liste('donne', 'Déjà donnés', '✓', 'av') + liste('absent', 'Absents ou hospitalisés', '–', '') + liste('fait', 'Préparés', '✓', 'oui') +
+    (autres.length ? '<h3>Autres structures</h3><p class="aide">' + autres.join('<br>') + '</p>' : '') +
+    '<p><button class="lien" data-act="pil-gerer">Gérer la liste des résidents</button></p>';
+}
+/* frise : une ligne par résident, une colonne par semaine */
+const SIGNES = { donne: ['✓', 'Donné'], fait: ['P', 'Préparé'], absent: ['–', 'Absent ou hospitalisé'], manque: ['!', 'Rien de noté'], afaire: ['○', 'À préparer'], vide: ['·', 'Pas encore suivi, ou plus tard'] };
+const pastille = (c, t) => '<span class="fc ' + c + '" title="' + esc(t || SIGNES[c][1]) + '" aria-label="' + esc(t || SIGNES[c][1]) + '">' + SIGNES[c][0] + '</span>';
+// Première semaine notée dans la structure : avant, l'appli ne sait rien et ne signale pas de manque.
+function debutSuivi(st) {
+  const ids = new Set(residents(st).map((r) => r.id)), e = store.get('etat', null) || {}; let d = '9999';
+  const voir = (x) => { if (ids.has(x.r) && x.s !== 'ANNULE' && x.du < d) d = x.du; };
+  (e.piluliers || []).forEach(voir); (e.production || []).forEach(voir);
+  S.file.forEach((it) => { if (it.statut === 'refuse') return; if (it.op === 'PRODUCTION') lignesProd(it).forEach(voir); else if (it.op === 'PILULIER') voir({ r: it.r, s: it.s, du: it.du }); else (it.piluliers || []).forEach(voir); });
+  return d;
+}
+function casesFrise(r, sems, prods, debut) {
+  const cette = lundi(new Date()), prochaine = plusSem(cette, 1), d = r.a && lundi(jourDe(r.a)) > debut ? lundi(jourDe(r.a)) : debut;
+  return sems.map((s, i) => {
+    const x = etatProd(r, s, prods[i]);
+    if (x.c === 'fait' && s < cette) x.t += ' · remise non notée';
+    if (x.c === 'manque') {
+      if (s > prochaine || (s < d && s < prochaine)) return { s, c: 'vide', t: s > prochaine ? 'Plus tard' : 'Pas encore suivi dans l\'appli' };
+      return s === prochaine ? { s, c: 'afaire', t: 'À préparer' } : { s, c: 'manque', t: 'Rien de noté : ni préparé, ni donné' };
+    }
+    return { s, c: x.c, t: x.t };
+  });
+}
+function friseHtml(R, sem) {
+  const large = innerWidth >= 700, sems = []; for (let i = large ? -7 : -4; i <= (large ? 4 : 2); i++) sems.push(plusSem(sem, i));
+  const prods = sems.map(productionDe), debut = debutSuivi(S.pilSt);
+  const L = R.map((r) => { const k = casesFrise(r, sems, prods, debut); return { r, k, m: k.filter((x) => x.c === 'manque').length }; }).sort((a, b) => (b.m > 0) - (a.m > 0));
+  const avec = L.filter((x) => x.m).length;
+  return choixSem() + (avec ? '<p style="margin:12px 0"><b>' + avec + ' résident' + (avec > 1 ? 's' : '') + ' avec un pilulier manquant</b> sur les semaines affichées. Ils sont en haut.</p>' : debut === '9999' ? '<p class="aide">Rien n\'est encore noté pour cette structure. La frise se remplira avec les étiquettes lues et les remises.</p>' : '<div class="prod-ok">Aucun pilulier manquant sur les semaines affichées.</div>') +
+    '<div class="fri-leg">' + Object.keys(SIGNES).map((c) => '<span>' + pastille(c) + SIGNES[c][1] + '</span>').join('') + '</div>' +
+    '<table class="fri"><thead><tr><th scope="col">Résident</th>' + sems.map((s) => '<th scope="col"' + (s === sem ? ' class="vu"' : '') + '>' + jj(s) + '</th>').join('') + '</tr></thead><tbody>' +
+    L.map(({ r, k, m }) => '<tr data-act="pil-fiche" data-r="' + r.id + '"><td><button data-act="pil-fiche" data-r="' + r.id + '"><b>' + nomHtml(r) + '</b>' + (m ? '<small>' + m + ' manquant' + (m > 1 ? 's' : '') + '</small>' : '') + '</button></td>' + k.map((x) => '<td' + (x.s === sem ? ' class="vu"' : '') + '>' + pastille(x.c, semTexte(x.s) + ' : ' + x.t) + '</td>').join('') + '</tr>').join('') + '</tbody></table>' +
+    '<p class="aide">Touche un résident pour voir le détail. « Rien de noté » peut aussi être une étiquette non lue ou une remise non cochée.</p>' +
+    '<p><button class="lien" data-act="pil-gerer">Gérer la liste des résidents</button></p>';
+}
+function friseFiche(r, sem) {
+  const sems = []; for (let i = -5; i <= 3; i++) sems.push(plusSem(sem, i));
+  return '<h3>Semaine par semaine</h3><p class="aide">Touche une semaine pour la corriger.</p><div>' + casesFrise(r, sems, sems.map(productionDe), debutSuivi(r.st)).map((x) => '<button class="fl' + (x.s === sem ? ' vu' : '') + '" data-act="fri-sem" data-d="' + x.s + '">' + pastille(x.c, x.t) + '<span><b>' + esc(semTexte(x.s).replace(/^s/, 'S')) + '</b><small>' + esc(x.t) + '</small></span></button>').join('') + '</div>';
+}
+function prodFiche(id, sem) {
+  const p = productionDe(sem).get(id), b = (n) => '<button class="secondaire" data-act="prod-noter" data-n="' + n + '">' + n + (n > 1 ? ' semaines' : ' semaine') + '</button>';
+  return '<h3>Production</h3>' + (p ? '<p>Préparé le ' + esc(fmtDate(p.date)) + (p.sem > 1 ? ' · ' + p.sem + ' semaines, jusqu\'au ' + finPil(p) : '') + '</p><div class="rang2"><button class="secondaire" data-act="prod-noter" data-n="0">Pas préparé, finalement</button></div>' :
+    '<p class="aide">Étiquette illisible ? Note ici que le pilulier est prêt, à partir de la ' + esc(semTexte(sem)) + '.</p><div class="rang2">' + [1, 2, 3, 4].map(b).join('') + '</div>');
+}
+async function ajouterProd(lignes, s) { await fileAjouter({ id: uuid(), op: 'PRODUCTION', structure: 'Pharmacie', lignes, s, ts: Date.now(), photos: [], statut: 'attente', erreur: '', tentatives: 0, appareil: nomAppareil() }); }
+async function noterProd(n) {
+  const id = S.op.r, sem = semaineVue(), p = productionDe(sem).get(id);
+  if (!n && !p) return;
+  await ajouterProd([n ? { r: id, du: sem, sem: n } : { r: id, du: p.du, sem: p.sem }], n ? 'FAIT' : 'ANNULE');
+  fermerOp(); majBadges(); rendrePiluliers(); traiterFile();
+}
+
+/* — lecture des étiquettes : les photos restent en mémoire, elles ne sont ni gardées ni envoyées — */
+function chargerLecture() {
+  if (window.Lecture) return Promise.resolve();
+  if (!S.lecT) S.lecT = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'lecture.js'; s.onload = ok; s.onerror = () => { S.lecT = null; s.remove(); ko(new Error('Le fichier lecture.js est introuvable. La première fois, il faut être connecté à internet.')); }; document.head.append(s); });
+  return S.lecT;
+}
+function ouvrirLecture() {
+  S.op = { type: 'LECTURE', step: 'lecture', photos: [], lignes: [], aLire: [], lues: 0, msg: '' };
+  $('#op-titre').textContent = 'Lire les étiquettes'; $('#op-sous').textContent = 'Toutes les structures, ' + semTexte(semaineVue()); $('#op-fermer').textContent = 'Fermer'; $('#op').hidden = false;
+  rendreLecture(); chargerLecture().then(() => Lecture.preparer()).catch((e) => { if (S.op && S.op.type === 'LECTURE') { S.op.msg = e.message || 'La lecture ne démarre pas sur cet appareil.'; rendreLecture(); } });
+}
+// « 28/12 » : l'année la plus proche d'aujourd'hui, puis le lundi de cette semaine
+function semaineLue(j) {
+  const m = /^(\d\d)\/(\d\d)$/.exec(j || ''); if (!m) return null; const now = new Date(); let best = null;
+  for (const a of [-1, 0, 1]) { const d = new Date(now.getFullYear() + a, +m[2] - 1, +m[1], 12); if (d.getMonth() !== +m[2] - 1) continue; if (!best || Math.abs(d - now) < Math.abs(best - now)) best = d; }
+  return best && { du: lundi(best), ok: best.getDay() === 1 && Math.abs(best - now) < 70 * 86400000 };
+}
+function jugerLecture(x) {
+  const w = semaineLue(x.jour), du = w ? w.du : semaineVue(), l = { k: uuid(), r: x.id, du, image: x.image, lu: x.lu, e: 'voir', motif: '' };
+  if (!x.id) l.motif = 'Nom absent de ta liste : « ' + x.lu + ' »';
+  else if (x.note < .85) l.motif = 'Nom mal lu : « ' + x.lu + ' »';
+  else if (x.ecart < .12) l.motif = 'Deux résidents se ressemblent : vérifie le prénom';
+  else if (!w) l.motif = 'Semaine non lue';
+  else if (!w.ok) l.motif = 'Semaine inhabituelle : « ' + x.jour + ' »';
+  else { const e = statutPil(x.id, du); if (e && e.s === 'REMIS') l.motif = 'Déjà donné pour cette semaine. R' + texteStatut(e).slice(1); else l.e = 'ok'; }
+  return l;
+}
+function ajouterLecture(o, l) {
+  // Une étiquette déjà lue sur une autre photo, ou déjà enregistrée, ne compte qu'une fois.
+  if (l.e === 'ok' && productionDe(l.du).has(l.r)) l.e = 'deja';
+  if (!l.r && o.lignes.some((x) => !x.r && x.lu === l.lu)) return;
+  const d = l.r && o.lignes.find((x) => x.r === l.r && x.du === l.du && x.e !== 'non');
+  if (d) { if (d.e === 'voir' && l.e !== 'voir') Object.assign(d, l, { k: d.k }); return; }
+  o.lignes.push(l);
+}
+async function lireFichiers(files) {
+  const o = S.op; if (!o || o.type !== 'LECTURE' || !files.length) return;
+  o.aLire.push(...files); o.msg = ''; garderDefil(rendreLecture); if (o.enCours) return;
+  o.enCours = true;
+  try {
+    await chargerLecture();
+    while (o.aLire.length && S.op === o) {
+      const f = o.aLire[0]; let R = null;
+      try { const im = await chargerImage(f); R = await Lecture.lire(im, tousResidents()); if (im.close) im.close(); }
+      catch (e) { console.error(e); o.msg = 'Une photo n\'a pas pu être lue. Reprends-la.'; }
+      if (S.op !== o) return;
+      o.aLire.shift(); o.lues++;
+      if (R) { if (!R.length) o.msg = 'Aucune étiquette trouvée sur la dernière photo. Rapproche-toi, sans reflet.'; R.forEach((x) => ajouterLecture(o, jugerLecture(x))); }
+      garderDefil(rendreLecture);
+    }
+  } catch (e) { o.msg = e.message; o.aLire = []; }
+  o.enCours = false; if (S.op === o) garderDefil(rendreLecture);
+}
+function rendreLecture() {
+  const o = S.op, V = o.lignes.filter((x) => x.e === 'voir'), K = o.lignes.filter((x) => x.e === 'ok'), D = o.lignes.filter((x) => x.e === 'deja'), sv = semaineVue();
+  const sems = (du) => { const L = new Set([du]); for (let i = -2; i <= 6; i++) L.add(plusSem(sv, i)); return [...L].sort(); };
+  const nR = V.filter((x) => x.motif === 'Semaine non lue').length;
+  $('#op-corps').innerHTML = '<div class="cais"><div>' +
+    (o.aLire.length ? '<div class="bandeau"><b>Lecture en cours…</b> Encore ' + o.aLire.length + ' photo(s). Tu peux déjà prendre la suivante.</div>' : '') + (o.msg ? '<div class="alerte">' + esc(o.msg) + '</div>' : '') +
+    (!o.lues && !o.aLire.length ? '<p>Pose quelques piluliers côte à côte, <b>nom et semaine visibles</b>, et prends-les en photo. Recommence jusqu\'au dernier.</p><p class="aide">La lecture se fait sur cet appareil. Les photos ne sont ni gardées par l\'appli, ni envoyées.</p>' : '') +
+    (V.length ? '<h3>À vérifier (' + V.length + ')</h3>' + (nR > 1 ? '<button class="secondaire" style="margin-bottom:10px" data-act="lec-sem">Semaines non lues : valider les ' + nR + ' semaines affichées</button>' : '') + V.map((x) => '<div class="lec"><p>' + esc(x.motif) + '</p><img src="' + x.image + '" alt="Étiquette photographiée">' +
+      '<select class="champ" data-lec="' + x.k + '" data-c="r" aria-label="Résident"><option value="">Choisis le résident</option>' + tousResidents().slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((r) => '<option value="' + r.id + '"' + (r.id === x.r ? ' selected' : '') + '>' + esc(r.nom + ' · ' + r.st) + '</option>').join('') + '</select>' +
+      '<select class="champ" data-lec="' + x.k + '" data-c="du" aria-label="Semaine">' + sems(x.du).map((d) => '<option value="' + d + '"' + (d === x.du ? ' selected' : '') + '>' + esc(semTexte(d).replace(/^s/, 'S')) + '</option>').join('') + '</select>' +
+      '<div class="rang2"><button class="secondaire plein" data-act="lec-ok" data-k="' + x.k + '">C\'est bon</button><button class="secondaire" data-act="lec-non" data-k="' + x.k + '">Ignorer</button></div></div>').join('') : '') +
+    (K.length ? '<h3>Reconnus (' + K.length + ')</h3>' + K.map((x) => { const r = tousResidents().find((y) => y.id === x.r); return '<div class="lec-ok"><span><b>' + nomHtml(r) + '</b> <span class="aide">' + esc(r.st) + '</span>' + (x.du !== sv ? ' <span class="badge long">' + esc(semTexte(x.du)) + '</span>' : '') + '</span><button class="lien" data-act="lec-non" data-k="' + x.k + '">Retirer</button></div>'; }).join('') : '') +
+    (D.length ? '<h3>Déjà enregistrés (' + D.length + ')</h3><p class="aide">' + D.map((x) => esc(nomRes(x.r))).join(', ') + '</p>' : '') + '</div></div>' +
+    '<div class="op-pied"><div class="rang2" style="margin:0 0 10px"><button class="secondaire" style="flex:1" data-act="lec-photo">' + (o.lues || o.aLire.length ? 'Photo suivante' : 'Prendre une photo') + '</button><button class="secondaire" style="flex:1" data-act="lec-choisir">Choisir des photos</button></div>' +
+    '<button class="gros depot" data-act="lec-fini"' + (K.length && !o.aLire.length ? '' : ' disabled') + '>' + (V.length ? 'Enregistrer ' + K.length + ' reconnu(s)' : 'Enregistrer ' + K.length + ' pilulier(s)') + '</button></div>';
+}
+function validerLecture(x) {
+  if (!x.r) return toast('Choisis le résident', 'err');
+  const e = statutPil(x.r, x.du);
+  if (e && e.s === 'REMIS' && !/^Déjà donné/.test(x.motif) && !confirm(nomRes(x.r) + ' : ' + texteStatut(e) + '. Compter quand même ce pilulier ?')) return;
+  if (S.op.lignes.some((y) => y !== x && y.r === x.r && y.du === x.du && (y.e === 'ok' || y.e === 'deja'))) { x.e = 'non'; return; }
+  x.e = productionDe(x.du).has(x.r) ? 'deja' : 'ok';
+}
+async function finirLecture() {
+  const o = S.op, K = o.lignes.filter((x) => x.e === 'ok'), V = o.lignes.filter((x) => x.e === 'voir').length;
+  if (!K.length || o.aLire.length || o.fin) return;
+  if (V && !confirm(V + ' étiquette(s) à vérifier ne seront pas comptées. Enregistrer quand même les ' + K.length + ' autres ?')) return;
+  o.fin = true;
+  await ajouterProd(K.map((x) => ({ r: x.r, du: x.du, sem: 1 })), 'FAIT');
+  fermerOp(); majBadges(); rendrePiluliers(); toast(K.length + ' pilulier(s) préparé(s)', 'ok'); traiterFile();
+}
+
 /* liste des résidents */
 function lireNoms(t) {
   const vus = new Set();
@@ -847,7 +1083,7 @@ function ajouterResidents() {
   if (!noms.length) return toast('Aucun nouveau nom', 'info', 'Vérifie le texte collé, ou ces résidents sont déjà dans la liste.');
   if (!confirm('Ajouter ' + noms.length + ' résident(s) à ' + S.pilSt + ' ?\n\n' + noms.slice(0, 5).join('\n') + (noms.length > 5 ? '\n…' : ''))) return;
   const L = (lettreDe(S.pilSt).toUpperCase().match(/[A-Z]/) || ['R'])[0], compteur = store.get('resN', {});
-  noms.forEach((nom) => { compteur[L] = (compteur[L] || 0) + 1; T.push({ id: L + String(compteur[L]).padStart(2, '0'), nom, st: S.pilSt }); });   // un numéro n'est jamais réutilisé
+  noms.forEach((nom) => { compteur[L] = (compteur[L] || 0) + 1; T.push({ id: L + String(compteur[L]).padStart(2, '0'), nom, st: S.pilSt, a: iso(new Date()) }); });   // un numéro n'est jamais réutilisé
   store.set('resN', compteur); store.set('residents', T); rendrePiluliers();
   toast(noms.length + ' résident(s) ajouté(s)', 'ok');
 }
@@ -858,7 +1094,7 @@ function montrerResidents() {
   const voir = () => {
     const z = $('#res-qr'); if (!z) { clearInterval(resT); return; }
     const h = new Map(); h.set(ZXing.EncodeHintType.CHARACTER_SET, 'UTF-8');
-    const svg = new ZXing.BrowserQRCodeSvgWriter().write(JSON.stringify({ t: 'cp-res', v, k, n: P.length, s: st, c: store.get('resN', {}), l: P[k].map((r) => [r.id, r.nom, st.indexOf(r.st)]) }), 340, 340, h); svg.setAttribute('viewBox', '0 0 340 340');
+    const svg = new ZXing.BrowserQRCodeSvgWriter().write(JSON.stringify({ t: 'cp-res', v, k, n: P.length, s: st, c: store.get('resN', {}), l: P[k].map((r) => [r.id, r.nom, st.indexOf(r.st), r.a || '']) }), 340, 340, h); svg.setAttribute('viewBox', '0 0 340 340');
     z.innerHTML = '<div class="qr-carte"><p>Code ' + (k + 1) + ' sur ' + P.length + ', il défile tout seul.<br>Sur l\'autre appareil : Piluliers, « Gérer la liste », « Recevoir une liste ».</p></div>'; z.firstChild.prepend(svg); k = (k + 1) % P.length;
   };
   voir(); resT = setInterval(voir, 2500);
@@ -867,7 +1103,7 @@ function residentsLus(j) {
   if (!S.resLu || S.resLu.v !== j.v) S.resLu = { v: j.v, p: {} };
   S.resLu.p[j.k] = j; const nb = Object.keys(S.resLu.p).length;
   if (nb < j.n) return scanMsg('Liste reçue : ' + nb + ' sur ' + j.n + '. Continue de viser l\'écran.');
-  const L = Object.values(S.resLu.p).reduce((a, x) => a.concat(x.l.map((r) => ({ id: r[0], nom: r[1], st: x.s[r[2]] }))), []);
+  const L = Object.values(S.resLu.p).reduce((a, x) => a.concat(x.l.map((r) => ({ id: r[0], nom: r[1], st: x.s[r[2]], a: r[3] || '' }))), []);
   arreterScan(); S.op.step = 'fin';
   if (!tousResidents().length || confirm('Remplacer la liste de cet appareil par la liste reçue (' + L.length + ' résidents) ?')) { store.set('residents', L); store.set('resN', j.c); toast(L.length + ' résidents reçus', 'ok'); }
   S.resLu = null; S.pilGerer = false; fermerOp(); allerVue('piluliers');
@@ -952,7 +1188,7 @@ async function bilanInventaire() {
   const vues = o.vues.map((x) => x.n).sort((a, b) => a - b);
   const revenues = vues.map((n) => ({ n, p: lieuProbable(n) })).filter((x) => x.p && !x.p.inconnue && x.p.lieu !== PH);
   const nouvelles = vues.filter((n) => { const p = lieuProbable(n); return p && p.inconnue; });
-  o.absentes = ((e && e.caisses) || []).map((c) => c.caisse).filter((n) => vues.indexOf(n) < 0 && (lieuProbable(n) || {}).lieu === PH);
+  o.absentes = ((e && e.caisses) || []).map((c) => c.caisse).filter((n) => !FIXES.includes(n) && vues.indexOf(n) < 0 && (lieuProbable(n) || {}).lieu === PH);
   $('#op-sous').textContent = 'Vérifie, puis enregistre';
   const lieux = [INCONNU].concat(structures().map((s) => s.nom));
   let h = '<div class="cais">';
@@ -1194,12 +1430,14 @@ function majEnvoyer() {
     b.textContent = o.type === 'CORRECTION' ? 'Choisis un lieu' : 'Prends ' + (nb - o.photos.filter(Boolean).length > 1 ? 'les photos' : 'la photo');
   }
 }
-async function reduire(file, max, q) {
-  let bmp;
-  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+async function chargerImage(file) {
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch (e) {
-    bmp = await new Promise((ok, ko) => { const im = new Image(); const u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = ko; im.src = u; });
+    return await new Promise((ok, ko) => { const im = new Image(); const u = URL.createObjectURL(file); im.onload = () => { URL.revokeObjectURL(u); ok(im); }; im.onerror = ko; im.src = u; });
   }
+}
+async function reduire(file, max, q) {
+  const bmp = await chargerImage(file);
   const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
   const k = Math.min(1, max / Math.max(w0, h0)); const w = Math.round(w0 * k), h = Math.round(h0 * k);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
@@ -1299,7 +1537,7 @@ function rendreEtat() {
       const anomRecente = derniere && derniere.date === c.depuis;
       h += '<details class="ligne-caisse"><summary><span class="nc">N' + c.caisse + '</span><span class="ou"><b>' + esc(fmtJours(c.jours).replace(/^a/, 'A').replace(/^d/, 'D')) + '</b><span>' +
         esc(fmtDate(c.depuis)) + (c.plomb ? ' · plomb ' + esc(c.plomb) : '') + '</span></span>' +
-        (c.sejourLong ? '<span class="badge long">Séjour long</span>' : '') + (anomRecente ? '<span class="badge">À vérifier</span>' : '') + '</summary>';
+        (FIXES.includes(c.caisse) ? '<span class="badge fixe">Frigo fixe</span>' : '') + (c.sejourLong ? '<span class="badge long">Séjour long</span>' : '') + (anomRecente ? '<span class="badge">À vérifier</span>' : '') + '</summary>';
       h += '<div style="padding:0 12px 10px"><button class="secondaire" data-act="ph-ouvrir" data-n="' + c.caisse + '">Voir les photos de N' + c.caisse + '</button></div><ul class="histo">' + (c.historique || []).map((x) =>
         '<li><b>' + esc(fmtDate(x.date)) + '</b> · ' + esc(OPS[x.op] || x.op) + ' · ' + esc(x.structure) + (x.plomb ? ' · plomb ' + esc(x.plomb) : '') + '</li>').join('') + '</ul></details>';
     });
@@ -1356,7 +1594,7 @@ function rendreReglages() {
     '<h3>Configurer un autre appareil</h3><p class="aide">Évite de retaper l\'adresse et le code : installe l\'appli sur l\'autre appareil, ouvre-la depuis son icône, touche « Scanner un code de configuration » et vise le code affiché ici.</p>' +
     '<div class="rang2"><button class="secondaire" data-act="montrer-config">Afficher mon code de configuration</button>' +
     '<button class="secondaire" data-act="scanner-config">Scanner un code de configuration</button></div><div id="r-qr"></div>' +
-    '<h3>À propos</h3><p class="aide">Version 6. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
+    '<h3>À propos</h3><p class="aide">Version 9. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
 }
 let qrT = 0;
 function montrerConfig() {
@@ -1398,6 +1636,7 @@ const ACTIONS = {
       if (confirm('Abandonner cet inventaire ? Le comptage sera effacé. (Pour faire une pause, ferme simplement l\'appli : il est conservé 12 heures.)')) { store.set('inventaire', null); fermerOp(); }
       return;
     }
+    if (S.op && S.op.type === 'LECTURE' && (S.op.aLire.length || S.op.lignes.some((x) => x.e === 'ok' || x.e === 'voir')) && !confirm('Fermer sans enregistrer les étiquettes lues ?')) return;
     if (S.op && (S.op.step === 'caisse' || S.op.step === 'piluliers') && (S.op.photos.length || Object.keys(S.op.pil || {}).length) && !confirm('Abandonner cette opération ? Les photos et les coches seront perdues.')) return; fermerOp(); },
   manuel: () => etapeManuel(),
   scan: () => etapeScan(),
@@ -1433,6 +1672,16 @@ const ACTIONS = {
   'pil-noter': (b) => noterPil(b.dataset.s, +b.dataset.n),
   'pil-photos': (b) => { ouvrirPhotos(''); S.op.f.plomb = b.dataset.p; chercherPhotos(true); },
   'pil-cocher': () => cocherPil(),
+  'pil-mode': (b) => { store.set('pilMode', b.dataset.m); S.pilGerer = false; rendrePiluliers(); },
+  'fri-sem': (b) => { S.sem = b.dataset.d; rendrePiluliers(); garderDefil(() => fichePil(S.op.r)); },
+  'prod-noter': (b) => noterProd(+b.dataset.n),
+  'lec-ouvrir': () => ouvrirLecture(),
+  'lec-photo': () => $('#fichier-lecture').click(),
+  'lec-choisir': () => $('#fichier-lecture2').click(),
+  'lec-ok': (b) => { validerLecture(S.op.lignes.find((x) => x.k === b.dataset.k)); garderDefil(rendreLecture); },
+  'lec-non': (b) => { S.op.lignes.find((x) => x.k === b.dataset.k).e = 'non'; garderDefil(rendreLecture); },
+  'lec-sem': () => { S.op.lignes.filter((x) => x.e === 'voir' && x.motif === 'Semaine non lue').forEach(validerLecture); garderDefil(rendreLecture); },
+  'lec-fini': () => finirLecture(),
   'pil-coche': (b) => coche(b.dataset.r),
   'pil-plus': (b) => { const c = S.op.pil[b.dataset.r]; c.sem = c.sem % 4 + 1; garderDefil(cocherPil); },
   'pil-fini': () => etapeCaisse(true),
@@ -1462,12 +1711,14 @@ document.addEventListener('click', (e) => {
   const f = ACTIONS[b.dataset.act]; if (f) f(b, e);
 });
 $('#fichier-photo').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; await photoPrise(f); });
+['#fichier-lecture', '#fichier-lecture2'].forEach((q) => $(q).addEventListener('change', (e) => { const L = [...e.target.files]; e.target.value = ''; lireFichiers(L); }));
+document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.lec; if (k && S.op && S.op.lignes) S.op.lignes.find((x) => x.k === k)[e.target.dataset.c] = e.target.value; });
 $('#fichier-scan').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; await scanDepuisPhoto(f); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     majPills();
     if (S.op && S.op.step === 'scan') demarrerScan();
-    if (S.op) demarrerGps();
+    if (S.op && S.op.type !== 'LECTURE') demarrerGps();
     traiterFile();
   } else if (S.op && S.op.step === 'scan') arreterScan();
 });
