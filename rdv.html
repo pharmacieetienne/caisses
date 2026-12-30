@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Commerciaux"><meta name="theme-color" content="#eef2f7">
+<link rel="apple-touch-icon" href="rdv-icone.png"><link rel="icon" href="rdv-icone.png">
+<title>Rendez-vous commerciaux</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#0f1a2b;--mut:#4d5b70;--line:#d5dde8;--ac:#1f56c4;--ac2:#e6eefc;--ok:#13694a;--okb:#dbf3e6;--wr:#7a5200;--wrb:#fdeec4;--bad:#b3261e;--badb:#fbe3e1}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 20px 10px;display:flex;gap:12px;align-items:center}
+header h1{font-size:21px;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:18px 20px 80px}
+button,.b{font:inherit;font-weight:650;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 16px;min-height:46px;cursor:pointer;touch-action:manipulation}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:var(--bad)}button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #7fa6f0;outline-offset:1px}
+h2{font-size:18px;margin:26px 0 10px}h2:first-child{margin-top:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 10px}
+.v{display:flex;gap:16px;align-items:center;width:100%;text-align:left;font-weight:400}.v .dt{flex:0 0 66px;text-align:center;color:var(--mut);font-size:14px;line-height:1.25}.v .dt b{display:block;font-size:25px;color:var(--ink)}
+.v .x{flex:1;min-width:0}.v .x b{font-size:19px}.mut{color:var(--mut);font-size:16px}.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.chip{display:inline-block;border-radius:8px;padding:2px 9px;font-size:14px;font-weight:650;background:var(--ac2);color:var(--ac);margin:4px 6px 0 0}.chip.ok{background:var(--okb);color:var(--ok)}.chip.wr{background:var(--wrb);color:var(--wr)}.chip.ko{background:var(--badb);color:var(--bad)}
+#st{margin:0;white-space:nowrap}
+label{display:block;font-size:15px;font-weight:650;color:var(--mut);margin:0 0 12px}
+input,textarea,select{display:block;width:100%;font:inherit;font-size:18px;color:var(--ink);background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:5px;min-height:48px;-webkit-appearance:none;appearance:none}
+textarea{min-height:130px;resize:vertical;line-height:1.5}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{background:var(--wrb);color:var(--wr);border-radius:12px;padding:12px 14px;margin:0 0 12px}.note.ko{background:var(--badb);color:var(--bad)}
+.pg{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 6px}.pg button{padding:6px;width:132px}.pg canvas{display:block;width:118px;height:167px;border-radius:6px;background:#fff}.pg span{font-size:14px}
+.pr{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+details{margin:0 0 10px}summary{cursor:pointer;font-weight:650;padding:12px 4px;min-height:46px}
+#pad{position:fixed;inset:0;z-index:20;background:#dfe6ef;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pad .tl{display:flex;gap:8px;padding:8px 12px;align-items:center;flex-wrap:wrap}#pad .tl .s{flex:1}#pad .on{outline:3px solid var(--ac)}.dot{display:inline-block;width:20px;height:20px;border-radius:50%;vertical-align:middle}
+#cw{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}#cv{background:#fff;border-radius:6px;box-shadow:0 2px 12px #0f1a2b33;touch-action:none}
+</style></head><body>
+<header><button id="bk" hidden>‹ Retour</button><h1 id="ti">Rendez-vous commerciaux</h1><span id="st" class="chip" role="status"></span></header>
+<main id="m"></main><div id="pad" hidden></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const JS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'],MO=['janv.','févr.','mars','avril','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const z=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()),today=()=>iso(new Date()),dt=s=>new Date(s+'T12:00:00'),add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const fl=s=>{if(!s)return'';const d=dt(s);return JS[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]+(s.slice(0,4)===today().slice(0,4)?'':' '+s.slice(0,4))},hm=m=>m==null||m===''?'':Math.floor(m/60)+'h'+z(m%60),tv=m=>m==null||m===''?'':z(Math.floor(m/60))+':'+z(m%60),mv=v=>/^\d\d:\d\d/.test(v)?+v.slice(0,2)*60+ +v.slice(3,5):null;
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* ---- réglages : dans l'adresse (#…, jamais envoyée à GitHub) et sur l'appareil ---- */
+let C=null;
+try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('s')&&h.get('c'))C={s:h.get('s'),c:h.get('c')};if(C)localStorage.setItem('rdv-reglages',JSON.stringify(C));else C=JSON.parse(localStorage.getItem('rdv-reglages')||'null')}catch(e){}
+const URLOK=u=>/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/(s\/[\w-]+)\/exec$/.test(u);
+if(C&&!URLOK(C.s))C=null;
+/* ---- mémoire de l'appareil (IndexedDB) ---- */
+let I={},B={at:'',lab:[],rdv:[],cr:[]},dbp;
+const idb=()=>dbp||(dbp=new Promise((ok,ko)=>{const r=indexedDB.open('rdv-commerciaux',1);r.onupgradeneeded=()=>{r.result.createObjectStore('i',{keyPath:'id'});r.result.createObjectStore('k')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)}));
+const tx=async(s,f)=>{const d=await idb();return new Promise((ok,ko)=>{const t=d.transaction(s,'readwrite'),q=f(t.objectStore(s));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>ko(t.error)})};
+let lost=0;const keep=x=>tx('i',s=>s.put(x)).then(()=>{lost=0},()=>{lost=1;stt()});
+/* ---- envoi ---- */
+let busy=0,err='',tm=0,wait=0,asked=0;
+const pend=()=>Object.values(I).filter(x=>x.at!==x.sent&&!x.vide);
+function stt(){const e=$('#st'),n=pend().length;let c='ok',t='✓ Tout est envoyé';if(!C){c='wr';t=n?n+' à envoyer · non relié':'Non relié'}else if(lost){c='ko';t='Mémoire de l’iPad pleine'}else if(err){c=n?'ko':'wr';t=(n?n+' à envoyer · ':'')+err}else if(busy&&n){c='';t='Envoi…'}else if(n){c='wr';t=n+' à envoyer'}else if(!B.at){c='';t='Chargement…'}e.className='chip '+c;e.textContent=t}
+async function post(o){const a=new AbortController(),k=setTimeout(()=>a.abort(),60000);try{const r=await fetch(C.s,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({code:C.c,action:'sync',...o}),signal:a.signal}),j=await r.json();if(!j.ok)throw{srv:j.erreur||'refusé'};return j}finally{clearTimeout(k)}}
+const labOf=x=>x.lab?(B.lab.find(l=>l.id===x.lab)||{}).nom||x.labNom||'':x.labNom||'';
+const pack=x=>{const{sent,vide,...d}=x;return{id:x.id,t:x.t,at:x.at,lab:labOf(x),date:x.date,resume:x.t==='n'?x.titre:(x.cr||'').slice(0,400),j:JSON.stringify(d)}};
+async function sync(full){if(!C)return;if(busy){wait=1;return}busy=1;clearTimeout(tm);stt();let ok=1;try{
+ for(const x of pend()){const p=pack(x),r=await post({items:[p]});const f=(r.faits||[]).find(z=>z[0]===x.id);if(!f)throw{srv:'saisie refusée par le serveur'};x.sent=f[1];await keep(x);stt()}
+ if(full||Date.now()-asked>240000){const r=await post({base:1});asked=Date.now();base(r.base||[])}err=''}catch(e){ok=0;err=e&&e.srv?e.srv:navigator.onLine===false?'pas de réseau':'serveur injoignable'}
+ busy=0;stt();if(wait){wait=0;return sync()}tm=setTimeout(sync,ok&&!pend().length?300000:30000)}
+function base(L){const n={at:'',lab:[],rdv:[],cr:[]};for(const s of L){let o;try{o=JSON.parse(s)}catch(e){continue}if(o.k==='fin')break;if(o.k==='tete')n.at=o.at;else if(o.k==='lab')n.lab.push(o);else if(o.k==='rdv')n.rdv.push(o);else if(o.k==='cr')n.cr=o.L||[]}
+ if(!n.at){err='ouvrez la plateforme sur le PC, onglet Commerciaux';throw{srv:err}}B=n;tx('k',s=>s.put(n,'base')).catch(()=>{});if(!V.f&&!P)draw()}
+let sv=0;function touch(x){x.at=new Date().toISOString();delete x.vide;keep(x);stt();clearTimeout(sv);sv=setTimeout(()=>sync(),2500)}
+/* ---- écrans ---- */
+let V={f:null};
+const fOf=r=>Object.values(I).find(x=>x.t==='f'&&x.rdv===r.id),pgs=f=>Object.values(I).filter(x=>x.t==='n'&&x.f===f.id&&!x.vide).sort((a,b)=>a.n-b.n);
+/* visites de la plateforme + saisies faites ici sans rendez-vous */
+function visits(){const L=B.rdv.map(r=>({...r,f:fOf(r)})),h=new Set(B.rdv.map(r=>r.id));for(const x of Object.values(I))if(x.t==='f'&&!x.vide&&!h.has(x.rdv))L.push({id:x.rdv,lab:x.lab,labNom:x.labNom,date:x.date,t0:x.t0,f:x});return L}
+function card(r){const d=dt(r.date),n=r.f&&!r.f.vide?1:0,p=r.f?pgs(r.f).length:0,l=B.lab.find(x=>x.id===r.lab)||{};return`<button class="card v" data-a="ouvrir" data-id="${esc(r.id)}"><span class="dt">${JS[d.getDay()]}<b>${d.getDate()}</b>${MO[d.getMonth()]}</span><span class="x"><b>${esc(l.nom||r.labNom||'Laboratoire')}</b><br><span class="mut">${[hm(r.t0),l.com].filter(Boolean).map(esc).join(' · ')}</span><br>${n?'<span class="chip ok">Compte rendu</span>':''}${p?`<span class="chip ok">${p} page${p>1?'s':''} de notes</span>`:''}</span></button>`}
+function draw(){$('#bk').hidden=!V.f;if(V.f)return fiche();$('#ti').textContent='Rendez-vous commerciaux';const t=today(),A=visits(),by=(a,b)=>(a.date+z(a.t0??0).padStart(4,'0'))<(b.date+z(b.t0??0).padStart(4,'0'))?-1:1,now=A.filter(r=>r.date===t).sort(by),up=A.filter(r=>r.date>t).sort(by),old=A.filter(r=>r.date<t).sort((a,b)=>by(b,a));
+ $('#m').innerHTML=`<div class="row" style="margin-bottom:18px"><button class="p" data-a="libre" style="flex:1;font-size:20px;min-height:60px">Nouvelle visite</button><button data-a="maj">Actualiser</button></div>`+(!C?setup():!B.at?'<p class="mut">Les rendez-vous arriveront ici. Vous pouvez déjà saisir une visite.</p>':'')+(now.length?'<h2>Aujourd’hui</h2>'+now.map(card).join(''):'')+(up.length?'<h2>À venir</h2>'+up.slice(0,6).map(card).join('')+(up.length>6?`<details><summary>Voir les ${up.length-6} suivants</summary>${up.slice(6).map(card).join('')}</details>`:''):'')+(old.length?`<details><summary>Visites passées</summary>${old.slice(0,15).map(card).join('')}</details>`:'')+(B.at?`<p class="mut">Liste reçue de la plateforme le ${fl(iso(new Date(B.at)))} à ${hm(new Date(B.at).getHours()*60+new Date(B.at).getMinutes())}.</p>`:'')}
+const setup=()=>`<div class="card"><h2>Relier au PC</h2><p>Vous pouvez déjà saisir : tout reste sur cet iPad et partira vers le PC une fois relié. Pour relier, sur le PC, ouvrez la Plateforme officine, onglet Commerciaux, puis « iPad du bureau ». Scannez le code affiché avec l’appareil photo de cet iPad : cette page s’ouvrira déjà réglée.</p><details><summary>Saisir les réglages à la main</summary><label>Adresse du serveur<input id="c-s" type="url" autocapitalize="off" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label><label>Code secret<input id="c-c" autocapitalize="off" autocomplete="off"></label><p id="c-e" class="note ko" hidden></p><button class="p" data-a="relier">Relier</button></details></div>`;
+function newF(r){const f={id:uid('f'),t:'f',rdv:r.id,lab:r.lab||'',labNom:r.labNom||'',date:r.date,t0:r.t0??null,cr:'',cmd:'',cond:'',per:[],vide:1,at:'',sent:''};I[f.id]=f;return f}
+function fiche(){const f=I[V.f],l=B.lab.find(x=>x.id===f.lab)||{},r=B.rdv.find(x=>x.id===f.rdv),P0=pgs(f);$('#ti').textContent=labOf(f)||'Nouvelle visite';const past=B.rdv.filter(x=>x.lab===f.lab&&x.lab&&x.id!==f.rdv&&x.cr&&x.date<=f.date).sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
+ const c=(k,t,x)=>`<label>${t}<input data-k="${k}" value="${esc(f[k]??l[k]??'')}" ${x||''}></label>`;
+ $('#m').innerHTML=`${r?`<p class="mut">${fl(f.date)}${r.t0!=null?' à '+hm(r.t0):''}</p>`:`<div class="card"><h2>Visite</h2><div class="g"><label>Laboratoire<select data-k="lab"><option value="">Autre (à écrire)</option>${B.lab.map(x=>`<option value="${esc(x.id)}"${x.id===f.lab?' selected':''}>${esc(x.nom)}</option>`).join('')}</select></label>${f.lab?'':`<label>Nom du laboratoire<input data-k="labNom" value="${esc(f.labNom)}"></label>`}<label>Date<input type="date" data-k="date" value="${esc(f.date)}"></label></div></div>`}
+ ${r&&r.obj?`<div class="card"><h2>À préparer</h2><div class="pre">${esc(r.obj)}</div></div>`:''}
+ <div class="card"><h2>Au clavier</h2><textarea data-k="cr" aria-label="Notes au clavier" placeholder="Touchez ici pour écrire" style="min-height:240px">${esc(f.cr)}</textarea></div>
+ <div class="card"><h2>Au stylet</h2><div class="pg">${P0.map((p,i)=>`<button data-a="page" data-id="${esc(p.id)}"><canvas data-p="${esc(p.id)}" width="236" height="334"></canvas><span>Page ${i+1}</span></button>`).join('')}</div><button class="p" data-a="nouvpage">${P0.length?'Nouvelle page':'Écrire au stylet'}</button></div>
+ <details id="plus"${V.o?' open':''}><summary>Plus de détails : commande, conditions, périmés, prochain rendez-vous, contact</summary>
+ <div class="card"><h2>Commande et conditions</h2><label>Commande passée<textarea data-k="cmd" style="min-height:80px">${esc(f.cmd)}</textarea></label><label>Conditions commerciales (remise, franco, paliers, reprise des périmés)<textarea data-k="cond" style="min-height:80px">${esc(f.cond)}</textarea></label></div>
+ <div class="card"><h2>Périmés à reprendre</h2>${f.per.map((p,i)=>`<div class="${i?'pr':''}"><div class="g">${[['nom','Produit',''],['qte','Quantité','inputmode="numeric"'],['exp','Péremption (MM/AAAA)',''],['lot','Lot','autocapitalize="characters"'],['pu','Prix d’achat HT (€)','inputmode="decimal"']].map(q=>`<label>${q[1]}<input data-per="${i}" data-k="${q[0]}" value="${esc(p[q[0]])}" ${q[2]}></label>`).join('')}</div><button class="d" data-a="delper" data-i="${i}" style="margin-bottom:12px">Retirer ce produit</button></div>`).join('')}<button data-a="addper">Ajouter un produit</button></div>
+ <div class="card"><h2>Prochain rendez-vous</h2><div class="g"><label>Date<input type="date" data-k="nd" value="${esc(f.nd||'')}"></label><label>Heure<input type="time" data-k="nt" value="${tv(f.nt)}"></label></div>${B.cr.length?`<label>Ou un créneau libre d’après le planning<select id="cren"><option value="">Choisir…</option>${B.cr.filter(x=>x[0]>today()).map(x=>`<option value="${esc(x[0]+'|'+x[1])}">${fl(x[0])} à ${hm(x[1])}${x[2]?' (comptoir juste)':''}</option>`).join('')}</select></label>`:''}<p class="mut">Aucun message n’est envoyé au commercial.</p></div>
+ <div class="card"><h2>Contact</h2><div class="g">${c('com','Commercial')}${c('tel','Téléphone','type="tel"')}${c('email','E-mail','type="email" autocapitalize="off"')}</div></div>
+ </details>
+ ${l.memo||past.length||(l.cond||[]).length||(l.per||[]).length?`<details><summary>Rappel des visites précédentes</summary><div class="card">${l.memo?`<p class="pre">${esc(l.memo)}</p>`:''}${(l.cond||[]).map(x=>`<p class="pre"><b>Conditions du ${fl(x.d)}</b><br>${esc(x.t)}</p>`).join('')}${(l.per||[]).length?`<p><b>Périmés déjà notés</b><br>${l.per.map(esc).join('<br>')}</p>`:''}${past.map(x=>`<p class="pre"><b>Visite du ${fl(x.date)}</b><br>${esc(x.cr)}</p>`).join('')}</div></details>`:''}
+ <p class="mut">Tout s’enregistre au fur et à mesure.</p>`;
+ $('#plus').ontoggle=e=>{V.o=e.target.open};document.querySelectorAll('canvas[data-p]').forEach(k=>{const x=k.getContext('2d');x.setTransform(.236,0,0,.236,0,0);lines(x);I[k.dataset.p].s.forEach(s=>stroke(x,s))})}
+document.addEventListener('input',e=>{const t=e.target,f=I[V.f],k=t.dataset&&t.dataset.k;if(!f||!k)return;let v=t.value;if(k==='nt')v=mv(v);
+ if(t.dataset.per!=null)f.per[+t.dataset.per][k]=v;else f[k]=v;if(k==='date'&&!v)return;touch(f);if(k==='lab'){f.labNom='';pgs(f).forEach(p=>{p.lab=f.lab;p.labNom='';touch(p)});fiche()}if(k==='labNom'||k==='date'){pgs(f).forEach(p=>{p.labNom=f.labNom;p.date=f.date;touch(p)});if(k==='labNom')$('#ti').textContent=v||'Nouvelle visite'}});
+document.addEventListener('change',e=>{if(e.target.id==='cren'&&e.target.value){const[a,b]=e.target.value.split('|'),f=I[V.f];f.nd=a;f.nt=+b;touch(f);$('[data-k=nd]').value=a;$('[data-k=nt]').value=tv(+b)}});
+const A={ouvrir:b=>{const r=visits().find(x=>x.id===b.dataset.id);if(!r)return;V.y=scrollY;V.o=0;V.f=(r.f||newF(r)).id;draw();scrollTo(0,0)},libre:()=>{V.y=0;V.o=0;V.f=newF({id:uid('v'),date:today()}).id;draw();scrollTo(0,0)},maj:()=>sync(1),
+ relier:()=>{const s=$('#c-s').value.trim(),c=$('#c-c').value.trim(),e=$('#c-e');if(!URLOK(s)||c.length<20){e.hidden=false;e.textContent=URLOK(s)?'Le code secret est incomplet.':'L’adresse doit commencer par https://script.google.com/ et finir par /exec.';return}C={s,c};try{localStorage.setItem('rdv-reglages',JSON.stringify(C))}catch(_){}draw();sync(1)},
+ addper:()=>{I[V.f].per.push({id:uid('p'),nom:'',qte:'',exp:'',lot:'',pu:''});fiche();const L=document.querySelectorAll('[data-per][data-k=nom]');L[L.length-1].focus()},delper:b=>{const f=I[V.f];f.per.splice(+b.dataset.i,1);touch(f);fiche()},
+ nouvpage:()=>{const f=I[V.f],L=pgs(f),n=(L.length?L[L.length-1].n:0)+1,p={id:uid('n'),t:'n',f:f.id,rdv:f.rdv,n,lab:f.lab,labNom:f.labNom,date:f.date,titre:'Visite du '+f.date.split('-').reverse().join('/')+(n>1?', page '+n:''),s:[],vide:1,at:'',sent:''};I[p.id]=p;if(f.vide)touch(f);pad(p)},
+ page:b=>pad(I[b.dataset.id]),fin:()=>{const x=P.x;P=null;$('#pad').hidden=true;if(x.vide)delete I[x.id];fiche();sync()},col:b=>{P.c=+b.dataset.i;P.er=0;marks()},gom:()=>{P.er=!P.er;marks()},undo:()=>{if(P.x.s.length){P.x.s.pop();redraw();touch(P.x)}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b)});
+$('#bk').onclick=()=>{const f=I[V.f];if(f&&f.vide)delete I[f.id];V.f=null;draw();scrollTo(0,V.y||0);sync()};
+/* ---- page au stylet : même format que la plateforme (1000 x 1414, traits {c,p}) ---- */
+const W=1000,H=1414,COL=['#111827','#1f56c4','#c0261c'];let P=null;
+function lines(x){x.strokeStyle='#dbe3ee';x.lineWidth=1;for(let y=100;y<H;y+=55){x.beginPath();x.moveTo(40,y);x.lineTo(W-40,y);x.stroke()}}
+function stroke(x,s){const p=s.p;x.strokeStyle=COL[s.c]||COL[0];x.lineWidth=3;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(p[0],p[1]);if(p.length===2)x.lineTo(p[0]+.1,p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()}
+function pad(x){P={x,c:0,er:0,cur:null,pid:null,pen:false,len:JSON.stringify(x.s).length};$('#pad').innerHTML=`<div class="tl"><button class="p" data-a="fin">Terminer</button><b>${esc(labOf(x)||'Notes')}</b><span class="s"></span>${COL.map((c,i)=>`<button data-a="col" data-i="${i}" aria-label="${['Noir','Bleu','Rouge'][i]}"><span class="dot" style="background:${c}"></span></button>`).join('')}<button data-a="gom">Gomme</button><button data-a="undo">Annuler le trait</button></div><p class="note ko" id="full" style="margin:0 12px 8px" hidden>Page pleine : touchez Terminer, puis Nouvelle page.</p><div id="cw"><canvas id="cv"></canvas></div>`;$('#pad').hidden=false;marks();size();bind()}
+function marks(){document.querySelectorAll('#pad [data-a=col]').forEach(b=>b.classList.toggle('on',!P.er&&+b.dataset.i===P.c));$('#pad [data-a=gom]').classList.toggle('on',!!P.er)}
+function size(){if(!P)return;const w=$('#cw'),cv=$('#cv'),k=Math.max(.1,Math.min((w.clientWidth-16)/W,(w.clientHeight-16)/H)),r=devicePixelRatio||1;cv.style.width=W*k+'px';cv.style.height=H*k+'px';cv.width=Math.round(W*k*r);cv.height=Math.round(H*k*r);redraw()}
+function redraw(){const cv=$('#cv'),x=cv.getContext('2d');x.setTransform(cv.width/W,0,0,cv.width/W,0,0);x.clearRect(0,0,W,H);lines(x);P.x.s.forEach(s=>stroke(x,s));if(P.cur)stroke(x,P.cur)}
+function bind(){const cv=$('#cv'),pt=e=>{const b=cv.getBoundingClientRect();return[Math.round((e.clientX-b.left)*W/b.width),Math.round((e.clientY-b.top)*H/b.height)]},rub=q=>{const n=P.x.s.length;P.x.s=P.x.s.filter(s=>{for(let i=0;i<s.p.length;i+=2)if(Math.abs(s.p[i]-q[0])<18&&Math.abs(s.p[i+1]-q[1])<18)return false;return true});if(P.x.s.length!==n){redraw();touch(P.x)}};
+ cv.onpointerdown=e=>{if(e.pointerType==='pen'){if(!P.pen){P.pen=true;if(P.pid!==null){P.cur=null;P.pid=null}}}else if(P.pen&&e.pointerType==='touch')return;if(P.pid!==null)return;e.preventDefault();P.pid=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);if(P.er)rub(q);else{P.len=JSON.stringify(P.x.s).length;if(P.len>225000){$('#full').hidden=false;size();P.pid=null;return}P.cur={c:P.c,p:q};redraw()}};
+ cv.onpointermove=e=>{if(e.pointerId!==P.pid)return;e.preventDefault();const L=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const g of L.length?L:[e]){const q=pt(g);if(P.er){rub(q);continue}const p=P.cur.p,n=p.length;if(Math.abs(q[0]-p[n-2])+Math.abs(q[1]-p[n-1])<4||n>16000)continue;p.push(q[0],q[1]);stroke(cv.getContext('2d'),{c:P.cur.c,p:p.slice(-4)})}};
+ cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==P.pid)return;P.pid=null;if(P.cur){P.x.s.push(P.cur);P.cur=null;touch(P.x)}};['touchstart','touchmove'].forEach(n=>$('#pad').addEventListener(n,e=>{if(e.target.id==='cv'||e.target.id==='cw')e.preventDefault()},{passive:false}))}
+addEventListener('resize',size);addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{clearTimeout(sv);sync(!document.hidden&&Date.now()-asked>60000)});
+(async()=>{stt();try{for(const x of await tx('i',s=>s.getAll())||[])I[x.id]=x;B=await tx('k',s=>s.get('base'))||B;const lim=add(today(),-120);for(const x of Object.values(I))if(x.sent===x.at&&x.date<lim){delete I[x.id];tx('i',s=>s.delete(x.id)).catch(()=>{})}if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){lost=1}draw();stt();sync(1)})();
+</script></body></html>
