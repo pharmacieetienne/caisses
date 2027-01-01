@@ -637,7 +637,7 @@ function rendreTournee() {
   }
   let sel = store.get('tour', '');
   if (sel && !L.some((s) => s.nom === sel)) sel = '';
-  let h = '';
+  let h = bandeauRetard();
   if (estIOSNavigateur()) {
     h += '<div class="bandeau"><b>Installe l\'appli sur ton écran d\'accueil.</b> Dans Safari : touche le bouton Partager (le carré avec une flèche), puis « Sur l\'écran d\'accueil ». Ouvre-la ensuite depuis son icône et fais les réglages depuis l\'icône.</div>';
   }
@@ -695,6 +695,47 @@ function lieuProbable(n) {
 // Caisses qui restent sur place (frigo) : on y dépose, on ne les reprend jamais.
 const FIXES = [17, 18];
 const INEXISTANTES = [16];   // numéro d'essai de mars : masqué partout
+// Alerte : caisse restée dehors 3 semaines ou plus.
+const SEUIL_RETARD = 21;
+function joursDehors(c) {
+  const d = new Date(String(c.depuis || '').replace(' ', 'T')).getTime();
+  return isNaN(d) ? (c.jours || 0) : (Date.now() - d) / 864e5;
+}
+function caissesEnRetard() {
+  const e = store.get('etat', null);
+  return ((e && e.caisses) || []).filter((c) => !FIXES.includes(c.caisse) && !INEXISTANTES.includes(c.caisse) &&
+    c.lieu !== (e.pharmacie || 'Pharmacie') && c.lieu !== INCONNU && joursDehors(c) >= SEUIL_RETARD)
+    .sort((a, b) => joursDehors(b) - joursDehors(a));
+}
+function bandeauRetard() {
+  const l = caissesEnRetard();
+  if (!l.length) return '';
+  return '<div class="alerte"><b>' + l.length + (l.length > 1 ? ' caisses non revenues' : ' caisse non revenue') + ' depuis 3 semaines ou plus.</b><br>' +
+    l.map((c) => 'N' + c.caisse + ' · ' + esc(c.lieu) + ' · ' + Math.floor(joursDehors(c)) + ' jours').join('<br>') +
+    Array.from(new Set(l.map((c) => c.lieu))).map((x) => '<button class="secondaire" style="display:block;width:100%;margin-top:8px" data-act="mail-retard" data-l="' + esc(x) + '">Préparer le mail pour ' + esc(x) + '</button>').join('') + '</div>';
+}
+// Mail de réclamation : proposé, modifiable, puis envoyé depuis la messagerie de l'appareil.
+function ouvrirMailRetard(lieu) {
+  const l = caissesEnRetard().filter((c) => c.lieu === lieu);
+  if (!l.length) return;
+  const sujet = (l.length > 1 ? 'Caisses non revenues : ' : 'Caisse non revenue : ') + l.map((c) => 'N' + c.caisse).join(', ');
+  const texte = 'Bonjour,\n\nAttention, nous n\'avons pas reçu en retour :\n' +
+    l.map((c) => '- la caisse N' + c.caisse + ', déposée il y a ' + Math.floor(joursDehors(c)) + ' jours (le ' + String(c.depuis).slice(0, 10).split('-').reverse().join('/') + ')').join('\n') +
+    '\n\nMerci de ' + (l.length > 1 ? 'les rechercher et de nous les représenter' : 'la rechercher et de nous la représenter') + ' au prochain passage.\n\nCordialement\n' + pharmacie();
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;z-index:99;background:#fff;color:#111;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px';
+  const champ = 'display:block;width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:4px 0 12px;border:1px solid #999;border-radius:8px;background:#fff;color:#111';
+  d.innerHTML = '<h2>Mail pour ' + esc(lieu) + '</h2><label>Adresse<input type="email" style="' + champ + '"></label><label>Objet<input type="text" style="' + champ + '"></label><label>Message<textarea rows="11" style="' + champ + '"></textarea></label><button class="gros depot">Ouvrir dans ma messagerie</button><button class="secondaire" style="width:100%;margin-top:10px">Fermer</button>';
+  const [adresse, objet] = d.querySelectorAll('input'), corps = d.querySelector('textarea'), [envoi, fermer] = d.querySelectorAll('button');
+  adresse.value = (store.get('mails', {}) || {})[lieu] || ''; objet.value = sujet; corps.value = texte;
+  envoi.onclick = () => {
+    const m = store.get('mails', {}) || {}; m[lieu] = adresse.value.trim(); store.set('mails', m);
+    location.href = 'mailto:' + encodeURIComponent(adresse.value.trim()).replace(/%40/g, '@').replace(/%2C/g, ',') +
+      '?subject=' + encodeURIComponent(objet.value) + '&body=' + encodeURIComponent(corps.value.replace(/\n/g, '\r\n'));
+  };
+  fermer.onclick = () => d.remove();
+  document.body.appendChild(d);
+}
 function pointsFixes(e) {
   e.caisses = (e.caisses || []).filter((c) => !INEXISTANTES.includes(c.caisse));
   (e.caisses || []).forEach((c) => { if (FIXES.includes(c.caisse)) { c.fixe = true; c.sejourLong = false; c.anomalies = []; } });
@@ -1515,7 +1556,7 @@ function rendreEtat() {
   const lieux = [PH].concat((e.structures || []).map((s) => s.nom));
   (e.caisses || []).forEach((c) => { if (lieux.indexOf(c.lieu) < 0) lieux.push(c.lieu); });
   const compte = (l) => (e.caisses || []).filter((c) => c.lieu === l).length;
-  let h = '<h2>État des lieux</h2><p class="aide">Où se trouve chaque caisse. Touche une caisse pour voir son parcours.</p>';
+  let h = '<h2>État des lieux</h2><p class="aide">Où se trouve chaque caisse. Touche une caisse pour voir son parcours.</p>' + bandeauRetard();
   const att = S.file.length;
   if (att) h += '<div class="bandeau">' + att + ' mouvement' + (att > 1 ? 's' : '') + ' en attente d\'envoi : cet état ne les compte pas encore.</div>';
   h += '<button class="gros neutre" data-act="debut" data-op="INVENTAIRE"><span>Inventaire de la pharmacie<small>' +
@@ -1594,7 +1635,7 @@ function rendreReglages() {
     '<h3>Configurer un autre appareil</h3><p class="aide">Évite de retaper l\'adresse et le code : installe l\'appli sur l\'autre appareil, ouvre-la depuis son icône, touche « Scanner un code de configuration » et vise le code affiché ici.</p>' +
     '<div class="rang2"><button class="secondaire" data-act="montrer-config">Afficher mon code de configuration</button>' +
     '<button class="secondaire" data-act="scanner-config">Scanner un code de configuration</button></div><div id="r-qr"></div>' +
-    '<h3>À propos</h3><p class="aide">Version 9. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
+    '<h3>À propos</h3><p class="aide">Version 10. ' + S.file.length + ' mouvement(s) en attente d\'envoi sur cet appareil.</p>';
 }
 let qrT = 0;
 function montrerConfig() {
@@ -1627,6 +1668,7 @@ async function enregistrerReglages() {
 
 /* ═════════════ Actions (délégation) ═════════════ */
 const ACTIONS = {
+  'mail-retard': (b) => ouvrirMailRetard(b.dataset.l),
   vue: (b) => allerVue(b.dataset.vue),
   structure: (b) => { store.set('tour', b.dataset.nom); rendreTournee(); },
   changer: () => { store.set('tour', ''); rendreTournee(); },
